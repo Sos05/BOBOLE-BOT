@@ -26,14 +26,14 @@ Discord Bot Documentation
      ```
 
 3. **Configure API Keys**  
-   - Open your configuration file (`config.json`).  
+   - Open your configuration file (`.env`).  
    - Replace the lines below with your bot token, application ID, and API keys:  
-     ```json
-      "YOUR_DISCORD_BOT_TOKEN"
-      "YOUR_APPLICATION_ID"
-      "WEATHER_API_KEY"
-      "GEMINI_API_KEY"
-      "NEWS_API_KEY"
+     ```env
+     TOKEN=YOUR_DISCORD_BOT_TOKEN
+     CLIENT_ID=YOUR_APPLICATION_ID
+     WEATHER_API_KEY=WEATHER_API_KEY
+     GEMINI_API_KEY=GEMINI_API_KEY
+     NEWS_API_KEY=NEWS_API_KEY
      ```
 
 4. **Run the Bot**  

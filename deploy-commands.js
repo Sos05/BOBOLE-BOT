@@ -1,6 +1,6 @@
+require('dotenv').config();
 const { REST } = require('@discordjs/rest');
 const { Routes } = require('discord-api-types/v10');
-const { clientId, token } = require('./config.json');
 const fs = require('fs');
 const path = require('path');
 
@@ -18,13 +18,13 @@ for (const folder of commandFolders) {
   }
 }
 
-const rest = new REST({ version: '10' }).setToken(token);
+const rest = new REST({ version: '10' }).setToken(process.env.TOKEN);
 
 (async () => {
   try {
     console.log('🌍 Déploiement global des commandes slash...');
     await rest.put(
-      Routes.applicationCommands(clientId),
+      Routes.applicationCommands(process.env.CLIENT_ID),
       { body: commands }
     );
     console.log('✅ Commandes globales déployées avec succès !');

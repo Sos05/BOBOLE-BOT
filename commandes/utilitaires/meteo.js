@@ -1,7 +1,6 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { EmbedBuilder } = require('discord.js');
 const axios = require('axios');
-const { weatherApiKey } = require('../../config.json');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -19,7 +18,7 @@ module.exports = {
             const response = await axios.get(`https://api.openweathermap.org/data/2.5/weather`, {
                 params: {
                     q: ville,
-                    appid: weatherApiKey,
+                    appid: process.env.WEATHER_API_KEY,
                     units: 'metric',
                     lang: 'fr'
                 }

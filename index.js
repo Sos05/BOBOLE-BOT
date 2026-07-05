@@ -1,6 +1,7 @@
+require('dotenv').config();
 const { Client, GatewayIntentBits, Collection, ActivityType, MessageFlags } = require('discord.js');
-const { token, status } = require('./config.json');
 const fs = require('fs');
+const status = { status: "online" };
 const path = require('path');
 const { getVoiceConnection } = require('@discordjs/voice');
 const { Player } = require('discord-player');
@@ -113,4 +114,4 @@ client.on('interactionCreate', async (interaction) => {
     }
 });
 
-client.login(token);
+client.login(process.env.TOKEN);

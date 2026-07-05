@@ -1,8 +1,7 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const NewsAPI = require('newsapi');
-const { newsApiKey } = require('../../config.json'); 
 
-const newsapi = new NewsAPI(newsApiKey); 
+const newsapi = new NewsAPI(process.env.NEWS_API_KEY); 
 
 const ARTICLES_PER_PAGE = 5;
 const MAX_PAGES_LIMIT = 20;
@@ -85,7 +84,7 @@ module.exports = {
         } catch (error) {
             console.error('Erreur NewsAPI:', error);
             
-            let messageErreur = "Une erreur est survenue lors de la récupération des nouvelles. Veuillez vérifier votre clé NewsAPI dans `config.json`.";
+            let messageErreur = "Une erreur est survenue lors de la récupération des nouvelles. Veuillez vérifier votre clé NewsAPI dans `.env`.";
 
             await interaction.editReply({ 
                 content: messageErreur, 
