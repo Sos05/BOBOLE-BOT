@@ -46,8 +46,6 @@ module.exports = {
                 });
             }
 
-            connection.on('error', console.error);
-
             if (disconnectTimers.has(guildId)) {
                 clearTimeout(disconnectTimers.get(guildId));
             }
@@ -79,10 +77,7 @@ module.exports = {
             });
 
             player.on('error', error => {
-                console.error('⚠️ [Erreur Audio Player TTS] :', error.message);
-            });
-            player.on('stateChange', (oldState, newState) => {
-                console.log(`🗣️ [État TTS] : ${oldState.status} => ${newState.status}`);
+                console.error('Erreur player:', error);
             });
 
             connection.subscribe(player);
@@ -91,7 +86,7 @@ module.exports = {
             await interaction.editReply({ content: `🗣️ **Dit :** "${messageToSpeak}"` });
 
         } catch (error) {
-            console.error('❌ Erreur générale TTS:', error);
+            console.error('Erreur TTS:', error);
 
             if (interaction.deferred || interaction.replied) {
                 await interaction.editReply({ content: '❌ Erreur lors de la synthèse vocale.' });

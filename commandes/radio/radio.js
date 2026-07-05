@@ -76,16 +76,10 @@ module.exports = {
                     group: 'default'
                 });
 
-                connection.on('error', console.error);
-
                 const player = createAudioPlayer();
 
                 player.on('error', error => {
-                    console.error('⚠️ [Erreur Audio Player] :', error.message);
-                });
-
-                player.on('stateChange', (oldState, newState) => {
-                    console.log(`📻 [État Radio] : ${oldState.status} => ${newState.status}`);
+                    console.error('Erreur radio:', error);
                 });
 
                 const playNext = (isFirst = false) => {
@@ -93,7 +87,6 @@ module.exports = {
                     if (selectedRadioValue === 'bobole_custom') {
                         urlToPlay = bobolePlaylist[Math.floor(Math.random() * bobolePlaylist.length)];
                     }
-                    console.log(`🎵 Lancement du flux : ${urlToPlay}`);
                     const resource = createAudioResource(urlToPlay);
                     player.play(resource);
                 };
@@ -125,7 +118,7 @@ module.exports = {
 
                 await interaction.followUp({ embeds: [embed], components: [row], flags: [MessageFlags.Ephemeral] });
             } catch (error) {
-                console.error('❌ Erreur générale radio:', error);
+                console.error(error);
                 await interaction.followUp({ content: '❌ Erreur de connexion.', flags: [MessageFlags.Ephemeral] });
             }
         }
