@@ -46,7 +46,6 @@ module.exports = {
                 });
             }
 
-            // Espionner les erreurs de connexion réseau
             connection.on('error', console.error);
 
             if (disconnectTimers.has(guildId)) {
@@ -79,7 +78,6 @@ module.exports = {
                 disconnectTimers.set(guildId, timer);
             });
 
-            // Espionner les erreurs de FFmpeg ou du lecteur audio
             player.on('error', error => {
                 console.error('⚠️ [Erreur Audio Player TTS] :', error.message);
             });
