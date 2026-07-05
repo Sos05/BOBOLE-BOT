@@ -46,6 +46,9 @@ module.exports = {
                 });
             }
 
+            // Espionner les erreurs de connexion réseau
+            connection.on('error', console.error);
+
             if (disconnectTimers.has(guildId)) {
                 clearTimeout(disconnectTimers.get(guildId));
             }
@@ -76,8 +79,12 @@ module.exports = {
                 disconnectTimers.set(guildId, timer);
             });
 
+            // Espionner les erreurs de FFmpeg ou du lecteur audio
             player.on('error', error => {
-                console.error('Erreur player:', error);
+                console.error('⚠️ [Erreur Audio Player TTS] :', error.message);
+            });
+            player.on('stateChange', (oldState, newState) => {
+                console.log(`🗣️ [État TTS] : ${oldState.status} => ${newState.status}`);
             });
 
             connection.subscribe(player);
@@ -86,7 +93,7 @@ module.exports = {
             await interaction.editReply({ content: `🗣️ **Dit :** "${messageToSpeak}"` });
 
         } catch (error) {
-            console.error('Erreur TTS:', error);
+            console.error('❌ Erreur générale TTS:', error);
 
             if (interaction.deferred || interaction.replied) {
                 await interaction.editReply({ content: '❌ Erreur lors de la synthèse vocale.' });
