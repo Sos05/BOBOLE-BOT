@@ -37,6 +37,11 @@ Discord Bot Documentation
      ```
 
 4. **Run the Bot**  
+   Deploy slash commands separately when they need to be updated:
+   ```bash
+   npm run deploy
+   ```
+   Starting the bot does not deploy commands:
    ```bash
    npm start
    ```
