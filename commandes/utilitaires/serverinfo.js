@@ -1,20 +1,23 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { EmbedBuilder } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
 
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('serverinfo')
         .setDescription('Affiche des informations sur le serveur'),
     async execute(interaction) {
+if (!await requireGuildInteraction(interaction)) return;
+
         const { guild } = interaction;
 
         const emojis = guild.emojis.cache;
         const staticEmojis = emojis.filter(e => !e.animated);
         const animatedEmojis = emojis.filter(e => e.animated);
-        
+
         const emojisList = staticEmojis.map(e => e.toString()).slice(0, 30).join(' ') || 'Aucun emoji';
         const animatedEmojisList = animatedEmojis.map(e => e.toString()).slice(0, 30).join(' ') || 'Aucun emoji animé';
-        
+
         const roles = guild.roles.cache
             .sort((a, b) => b.position - a.position)
             .filter(role => role.name !== '@everyone')

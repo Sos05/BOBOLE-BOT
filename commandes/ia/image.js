@@ -1,5 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder } = require('discord.js');
-const axios = require('axios');
+const { downloadBuffer } = require('../../lib/http');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -8,32 +9,53 @@ module.exports = {
         .addStringOption(option =>
             option.setName('description')
                 .setDescription('Description de l\'image à générer.')
-                .setRequired(true)),
+                .setRequired(true)
+                .setMaxLength(500)),
 
     async execute(interaction) {
         await interaction.deferReply();
-        
+
         const prompt = interaction.options.getString('description');
+        if (prompt.length > 500) {
+            await interaction.editReply({ content: '❌ La description ne peut pas dépasser 500 caractères.' });
+            return;
+        }
         const encodedPrompt = encodeURIComponent(prompt);
-        const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?nologo=true&seed=${Date.now()}`;
+        const imageUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?nologo=true`;
 
         try {
-            const response = await axios.get(imageUrl, { responseType: 'arraybuffer' });
-            const buffer = Buffer.from(response.data, 'binary');
-            const attachment = new AttachmentBuilder(buffer, { name: 'image_generee.png' });
+            const { buffer, contentType } = await downloadBuffer(imageUrl, {
+                maxBytes: 8 * 1024 * 1024,
+                timeoutMs: 120000,
+                allowedHosts: ['image.pollinations.ai'],
+                allowedContentTypes: ['image/jpeg', 'image/png', 'image/webp'],
+                retries: 1
+            });
+            const extension = contentType === 'image/jpeg' ? 'jpg' : contentType === 'image/webp' ? 'webp' : 'png';
+            const attachmentName = `image_generee.${extension}`;
+            const attachment = new AttachmentBuilder(buffer, { name: attachmentName });
 
             const embed = new EmbedBuilder()
                 .setColor('#4285F4')
                 .setAuthor({ name: `Demande de ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() })
                 .setTitle(`✨ Image générée : ${prompt.substring(0, 100)}`)
-                .setImage('attachment://image_generee.png')
+                .setImage(`attachment://${attachmentName}`)
                 .setFooter({ text: 'Généré via Pollinations.ai' })
                 .setTimestamp();
 
             await interaction.editReply({ embeds: [embed], files: [attachment] });
         } catch (error) {
-            console.error('Erreur génération image:', error.message);
-            await interaction.editReply({ content: '❌ Une erreur est survenue lors de la génération de l\'image.' });
+            logSafeError('Image generation failed:', error);
+            const status = error?.response?.status;
+            const rateLimited = status === 402 || status === 429;
+            const serviceUnavailable = [502, 503, 504].includes(status);
+            let message = '❌ Une erreur est survenue lors de la génération de l’image.';
+            if (rateLimited) {
+                message = '❌ Le service d’images est temporairement limité. Réessaie dans environ 45 secondes.';
+            } else if (serviceUnavailable) {
+                message = '❌ Le service d’images ne répond pas pour le moment. Réessaie dans quelques instants.';
+            }
+            await interaction.editReply({ content: message });
         }
     }
 };

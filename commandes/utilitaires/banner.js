@@ -1,5 +1,6 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { EmbedBuilder } = require('discord.js');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -40,7 +41,7 @@ module.exports = {
             await interaction.reply({ embeds: [embed] });
 
         } catch (error) {
-            console.error('Erreur lors de la récupération de la bannière :', error);
+            logSafeError('User banner lookup failed:', error);
             await interaction.reply({
                 content: '❌ Utilisateur introuvable ou ID invalide.',
                 ephemeral: true

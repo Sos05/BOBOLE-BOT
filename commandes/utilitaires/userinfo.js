@@ -11,10 +11,10 @@ module.exports = {
                 .setRequired(false)),
     async execute(interaction) {
         const user = interaction.options.getUser('utilisateur') || interaction.user;
-        const member = interaction.guild.members.cache.get(user.id);
-        
+        const member = interaction.guild?.members.cache.get(user.id);
+
         const createdAt = `<t:${Math.floor(user.createdTimestamp / 1000)}:F>`;
-        
+
         const embed = new EmbedBuilder()
             .setColor('#2E86C1')
             .setTitle(`👤 Informations sur ${user.username}`)

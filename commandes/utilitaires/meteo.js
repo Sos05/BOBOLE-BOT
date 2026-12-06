@@ -1,6 +1,7 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { EmbedBuilder } = require('discord.js');
 const axios = require('axios');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -21,16 +22,19 @@ module.exports = {
                     appid: process.env.WEATHER_API_KEY,
                     units: 'metric',
                     lang: 'fr'
-                }
+                },
+                timeout: 10000,
+                maxContentLength: 1024 * 1024,
+                maxBodyLength: 1024 * 1024
             });
 
             const meteo = response.data;
             const condition = meteo.weather[0].main.toLowerCase();
             const weatherId = meteo.weather[0].icon;
-            
-            
+
+
             const weatherIconUrl = `https://openweathermap.org/img/wn/${weatherId}@4x.png`;
-            
+
             const backgroundImages = {
                 clear: 'https://source.unsplash.com/800x400/?sunny',
                 clouds: 'https://source.unsplash.com/800x400/?cloudy',
@@ -80,7 +84,7 @@ module.exports = {
             if (error.response && error.response.status === 404) {
                 await interaction.reply({ content: '❌ Ville introuvable ou mal écrite.', ephemeral: true });
             } else {
-                console.error('Erreur lors de la récupération de la météo :', error);
+                logSafeError('Weather request failed:', error);
                 await interaction.reply({ content: '❌ Une erreur est survenue lors de la récupération des données météo.', ephemeral: true });
             }
         }

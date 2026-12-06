@@ -1,7 +1,6 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
-const NewsAPI = require('newsapi');
-
-const newsapi = new NewsAPI(process.env.NEWS_API_KEY); 
+const axios = require('axios');
+const { logSafeError } = require('../../lib/logger');
 
 const ARTICLES_PER_PAGE = 5;
 const MAX_PAGES_LIMIT = 20;
@@ -33,19 +32,25 @@ module.exports = {
         }
         
         try {
-            const response = await newsapi.v2.everything({
-                q: query,          
-                language: 'fr',     
-                sortBy: 'publishedAt',
-                pageSize: ARTICLES_PER_PAGE, 
-                page: pageNumber             
+            const response = await axios.get('https://newsapi.org/v2/everything', {
+                params: {
+                    q: query,
+                    language: 'fr',
+                    sortBy: 'publishedAt',
+                    pageSize: ARTICLES_PER_PAGE,
+                    page: pageNumber,
+                    apiKey: process.env.NEWS_API_KEY
+                },
+                timeout: 10000,
+                maxContentLength: 2 * 1024 * 1024,
+                maxBodyLength: 2 * 1024 * 1024
             });
-            
-            const articles = response.articles;
-            const totalArticles = Math.min(response.totalResults, ARTICLES_PER_PAGE * MAX_PAGES_LIMIT);
+            const news = response.data;
+            const articles = news.articles;
+            const totalArticles = Math.min(news.totalResults, ARTICLES_PER_PAGE * MAX_PAGES_LIMIT);
             const totalPages = Math.ceil(totalArticles / ARTICLES_PER_PAGE);
 
-            if (response.status !== 'ok' || !articles || articles.length === 0) {
+            if (news.status !== 'ok' || !articles || articles.length === 0) {
                 const message = (pageNumber > totalPages && totalPages > 0) 
                     ? `Désolé, la page **${pageNumber}** n'existe pas. Il n'y a que **${totalPages}** pages de résultats (max. ${MAX_PAGES_LIMIT}).`
                     : "Désolé, l'API n'a trouvé aucun gros titre récent en français. Veuillez réessayer plus tard.";
@@ -63,13 +68,15 @@ module.exports = {
             
             articles.forEach((article, index) => {
                 const articleIndex = ((pageNumber - 1) * ARTICLES_PER_PAGE) + index + 1;
-                const source = article.source.name || 'Source inconnue';
-                const description = article.description || "Cliquez sur le lien pour lire la suite !";
+                const source = (article.source?.name || 'Source inconnue').slice(0, 100);
+                const title = (article.title || 'Article sans titre').slice(0, 240);
+                const description = (article.description || "Cliquez sur le lien pour lire la suite !").slice(0, 400);
+                const articleUrl = typeof article.url === 'string' ? article.url.slice(0, 300) : 'https://newsapi.org/';
                 
                 newsEmbed.addFields(
                     {
-                        name: `[#${articleIndex}] ${article.title}`, 
-                        value: `*Source : **${source}***\n${description.length > 200 ? description.substring(0, 197) + '...' : description}\n[Lire l'article complet ici](${article.url})`,
+                        name: `[#${articleIndex}] ${title}`,
+                        value: `*Source : **${source}***\n${description}\n[Lire l'article complet ici](${articleUrl})`,
                         inline: false
                     }
                 );
@@ -82,7 +89,7 @@ module.exports = {
             await interaction.editReply({ embeds: [newsEmbed] });
 
         } catch (error) {
-            console.error('Erreur NewsAPI:', error);
+            logSafeError('News API request failed:', error);
             
             let messageErreur = "Une erreur est survenue lors de la récupération des nouvelles. Veuillez vérifier votre clé NewsAPI dans `.env`.";
 

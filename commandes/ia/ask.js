@@ -1,6 +1,8 @@
 const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
-const axios = require('axios');
+const { batchEmbeds, splitText } = require('../../lib/discord-text');
+const { downloadBuffer } = require('../../lib/http');
+const { logSafeError } = require('../../lib/logger');
 
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
@@ -12,7 +14,8 @@ module.exports = {
         .addStringOption(option =>
             option.setName('question')
                 .setDescription('La question que vous voulez poser.')
-                .setRequired(true))
+                .setRequired(true)
+                .setMaxLength(4000))
         .addAttachmentOption(option =>
             option.setName('fichier')
                 .setDescription('Ajouter une image ou un document.')
@@ -28,56 +31,27 @@ module.exports = {
             let promptParts = [question];
 
             if (attachment) {
-                const fileResponse = await axios.get(attachment.url, { responseType: 'arraybuffer' });
+                if (attachment.size > 10 * 1024 * 1024) {
+                    throw new Error('The attachment exceeds 10 MiB.');
+                }
+                const { buffer, contentType } = await downloadBuffer(attachment.url, {
+                    maxBytes: 10 * 1024 * 1024,
+                    timeoutMs: 15000,
+                    allowedHosts: ['cdn.discordapp.com', 'media.discordapp.net'],
+                    allowedContentTypes: ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf']
+                });
                 promptParts.push({
                     inlineData: {
-                        data: Buffer.from(fileResponse.data).toString('base64'),
-                        mimeType: attachment.contentType
+                        data: buffer.toString('base64'),
+                        mimeType: contentType || attachment.contentType
                     }
                 });
             }
 
             const result = await model.generateContent(promptParts);
-            let text = result.response.text();
-
-            text = text.replace(/^#### (.*$)/gim, '### $1');
-
-            const splitMessage = (str, size) => {
-                const chunks = [];
-                let currentPos = 0;
-                let inCodeBlock = false;
-                let codeLanguage = "";
-
-                while (currentPos < str.length) {
-                    let chunk = str.substring(currentPos, currentPos + size);
-
-                    const codeBlockMatches = chunk.match(/```/g);
-                    const codeBlockCount = codeBlockMatches ? codeBlockMatches.length : 0;
-
-                    if (inCodeBlock) {
-                        chunk = "```" + codeLanguage + "\n" + chunk;
-                    }
-
-                    const totalCodeBlocks = (inCodeBlock ? 1 : 0) + codeBlockCount;
-
-                    if (totalCodeBlocks % 2 !== 0) {
-                        if (!inCodeBlock) {
-                            const langMatch = chunk.match(/```(\w+)/);
-                            codeLanguage = langMatch ? langMatch[1] : "";
-                        }
-                        chunk += "\n```";
-                        inCodeBlock = true;
-                    } else {
-                        inCodeBlock = false;
-                    }
-
-                    chunks.push(chunk);
-                    currentPos += size;
-                }
-                return chunks;
-            };
-
-            const chunks = splitMessage(text, 3900);
+            const text = (result.response.text() || 'Je n’ai pas reçu de réponse exploitable.')
+                .replace(/^#### (.*$)/gim, '### $1');
+            const chunks = splitText(text, 3900);
             const embeds = chunks.map((chunk, index) => {
                 const embed = new EmbedBuilder().setColor('#4285F4').setDescription(chunk);
                 if (index === 0) {
@@ -90,9 +64,8 @@ module.exports = {
                 return embed;
             });
 
-            for (let i = 0; i < embeds.length; i += 10) {
-                const batch = embeds.slice(i, i + 10);
-                if (i === 0) {
+            for (const [index, batch] of batchEmbeds(embeds).entries()) {
+                if (index === 0) {
                     await interaction.editReply({ embeds: batch });
                 } else {
                     await interaction.followUp({ embeds: batch });
@@ -100,7 +73,7 @@ module.exports = {
             }
 
         } catch (error) {
-            console.error(error);
+            logSafeError('AI request failed:', error);
             await interaction.editReply({ content: '❌ Une erreur est survenue.' });
         }
     },

@@ -18,15 +18,34 @@ const lyrics = [
 
 const randomPick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
+function getImageFiles(imagesDir = path.join(__dirname, 'images')) {
+    if (!fs.existsSync(imagesDir)) {
+        return [];
+    }
+
+    return fs.readdirSync(imagesDir, { withFileTypes: true })
+        .filter(entry => entry.isFile() && /\.(png|jpe?g|gif|webp)$/i.test(entry.name))
+        .filter(entry => fs.statSync(path.join(imagesDir, entry.name)).size <= 8 * 1024 * 1024)
+        .map(entry => entry.name);
+}
+
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('bobole')
         .setDescription('Envoie une bobolerie'),
+    getImageFiles,
 
     async execute(interaction) {
-        const imagesDir = path.join(__dirname, '/images');
+        const imagesDir = path.join(__dirname, 'images');
+        const files = getImageFiles(imagesDir);
+        if (files.length === 0) {
+            await interaction.reply({
+                content: '❌ Aucune image disponible dans le dossier configuré.',
+                ephemeral: true
+            });
+            return;
+        }
 
-        const files = fs.readdirSync(imagesDir);
         const selectedFile = randomPick(files);
 
         const filePath = path.join(imagesDir, selectedFile);
