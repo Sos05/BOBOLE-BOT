@@ -1,4 +1,11 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
+const { randomUUID } = require('node:crypto');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
+
+function getTimerKey(guildId, userId) {
+    return `${guildId}:${userId}`;
+}
 
 function parseDuration(durationString) {
     const timeRegex = /^(\d+)([smh])$/;
@@ -25,17 +32,20 @@ module.exports = {
 
     async execute(interaction) {
         if (interaction.isButton()) {
-            if (interaction.customId === 'selfdeco_cancel') {
-                const timer = interaction.client.timeouts.get(interaction.user.id);
-                if (timer) {
-                    clearTimeout(timer);
-                    interaction.client.timeouts.delete(interaction.user.id);
+            if (interaction.customId.startsWith('selfdeco_cancel:')) {
+                if (!await requireGuildInteraction(interaction)) return;
+                const timerKey = getTimerKey(interaction.guildId, interaction.user.id);
+                const timerEntry = interaction.client.timeouts.get(timerKey);
+                const token = interaction.customId.split(':')[2];
+                if (timerEntry && timerEntry.token === token) {
+                    clearTimeout(timerEntry.timer);
+                    interaction.client.timeouts.delete(timerKey);
 
                     const embed = new EmbedBuilder()
                         .setColor('#e74c3c')
                         .setTitle('⏱️ Déconnexion Annulée')
                         .setDescription('La déconnexion programmée a bien été annulée.');
-                    
+
                     await interaction.update({ embeds: [embed], components: [] });
                 } else {
                     await interaction.update({ content: 'Le timer a déjà expiré ou a été annulé.', components: [] });
@@ -44,32 +54,49 @@ module.exports = {
             return;
         }
 
+        if (!await requireGuildInteraction(interaction)) return;
+
         const { member, guild, user, client } = interaction;
         const durationString = interaction.options.getString('duree');
 
         const voiceChannel = member.voice.channel;
         if (!voiceChannel) {
-            return interaction.reply({ content: '❌ Vous devez être dans un salon vocal.', flags: [MessageFlags.Ephemeral] });
+            return interaction.reply({ content: '❌ Vous devez être dans un salon vocal.', flags: MessageFlags.Ephemeral });
         }
 
         const durationMs = parseDuration(durationString);
         if (!durationMs) {
-            return interaction.reply({ content: '❌ Format de durée invalide (ex: `30m`).', flags: [MessageFlags.Ephemeral] });
+            return interaction.reply({ content: '❌ Format de durée invalide (ex: `30m`).', flags: MessageFlags.Ephemeral });
         }
         if (durationMs > 2147483647) {
-            return interaction.reply({ content: '❌ La durée est trop longue !', flags: [MessageFlags.Ephemeral] });
+            return interaction.reply({ content: '❌ La durée est trop longue !', flags: MessageFlags.Ephemeral });
         }
 
+        const timerKey = getTimerKey(guild.id, user.id);
+        const existingTimer = client.timeouts.get(timerKey);
+        if (existingTimer) {
+            clearTimeout(existingTimer.timer);
+        }
+
+        const timerToken = randomUUID();
         const timer = setTimeout(async () => {
-            const currentMember = await guild.members.fetch(user.id).catch(() => null);
-            if (currentMember && currentMember.voice.channelId === voiceChannel.id) {
-                await currentMember.voice.setChannel(null, 'Déconnexion programmée.');
-                await user.send(`👋 Vous avez été déconnecté(e) du salon **${voiceChannel.name}** comme demandé.`).catch(() => {});
+            try {
+                const currentMember = await guild.members.fetch(user.id, { force: true });
+                if (currentMember.voice.channelId === voiceChannel.id) {
+                    await currentMember.voice.setChannel(null, 'Déconnexion programmée.');
+                    await user.send(`👋 Vous avez été déconnecté(e) du salon **${voiceChannel.name}** comme demandé.`)
+                        .catch(error => logSafeError('Unable to notify user about scheduled disconnect:', error));
+                }
+            } catch (error) {
+                logSafeError('Scheduled voice disconnect failed:', error);
+            } finally {
+                if (client.timeouts.get(timerKey)?.timer === timer) {
+                    client.timeouts.delete(timerKey);
+                }
             }
-            client.timeouts.delete(user.id);
         }, durationMs);
 
-        client.timeouts.set(user.id, timer);
+        client.timeouts.set(timerKey, { timer, token: timerToken });
 
         const disconnectTime = Math.floor((Date.now() + durationMs) / 1000);
         const embed = new EmbedBuilder()
@@ -79,11 +106,11 @@ module.exports = {
 
         const row = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
-                .setCustomId('selfdeco_cancel')
+                .setCustomId(`selfdeco_cancel:${guild.id}:${timerToken}`)
                 .setLabel('Annuler')
                 .setStyle(ButtonStyle.Danger)
         );
 
-        await interaction.reply({ embeds: [embed], components: [row], flags: [MessageFlags.Ephemeral] });
+        await interaction.reply({ embeds: [embed], components: [row], flags: MessageFlags.Ephemeral });
     },
 };
