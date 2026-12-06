@@ -1,5 +1,7 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { PermissionsBitField, EmbedBuilder } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -14,7 +16,9 @@ module.exports = {
                 .setDescription('La raison de l\'expulsion')
                 .setRequired(false)),
     async execute(interaction) {
-        if (!interaction.member.permissions.has(PermissionsBitField.Flags.KickMembers)) {
+        if (!await requireGuildInteraction(interaction)) return;
+
+        if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.KickMembers)) {
             await interaction.reply({ content: 'Vous n\'avez pas la permission d\'expulser des membres.', ephemeral: true });
             return;
         }
@@ -22,10 +26,21 @@ module.exports = {
         const user = interaction.options.getUser('utilisateur');
         const reason = interaction.options.getString('raison') || 'Aucune raison fournie';
 
-        const member = interaction.guild.members.cache.get(user.id);
-        if (member) {
-            try {
-                await member.kick(reason);
+        let member;
+        try {
+            member = await interaction.guild.members.fetch(user.id, { force: true });
+        } catch (error) {
+            if (Number(error.code) === 10007) {
+                await interaction.reply({ content: 'Utilisateur non trouvé dans le serveur.', ephemeral: true });
+            } else {
+                logSafeError('Unable to fetch member for kick:', error);
+                await interaction.reply({ content: 'Impossible de vérifier ce membre.', ephemeral: true });
+            }
+            return;
+        }
+
+        try {
+            await member.kick(reason);
 
                 const kickEmbed = new EmbedBuilder()
                     .setColor('#FF0000')
@@ -38,13 +53,10 @@ module.exports = {
                     .setTimestamp()
                     .setFooter({ text: 'Expulsion réalisée avec succès', iconURL: interaction.client.user.displayAvatarURL() });
 
-                await interaction.reply({ embeds: [kickEmbed] });
-            } catch (error) {
-                console.error('Erreur lors de l\'expulsion de l\'utilisateur :', error);
-                await interaction.reply({ content: 'Erreur lors de l\'expulsion de l\'utilisateur.', ephemeral: true });
-            }
-        } else {
-            await interaction.reply({ content: 'Utilisateur non trouvé.', ephemeral: true });
+            await interaction.reply({ embeds: [kickEmbed] });
+        } catch (error) {
+            logSafeError('Unable to kick member:', error);
+            await interaction.reply({ content: 'Erreur lors de l\'expulsion de l\'utilisateur.', ephemeral: true });
         }
     },
 };

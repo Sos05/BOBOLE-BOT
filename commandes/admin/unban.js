@@ -1,5 +1,7 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
-const { PermissionsBitField } = require('discord.js');
+const { PermissionsBitField, MessageFlags } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -12,18 +14,12 @@ module.exports = {
         ),
 
     async execute(interaction) {
-        if (!interaction.guild) {
-            await interaction.reply({
-                content: '❌ Cette commande doit être utilisée dans un serveur.',
-                flags: 64
-            });
-            return;
-        }
+        if (!await requireGuildInteraction(interaction)) return;
 
-        if (!interaction.member.permissions.has(PermissionsBitField.Flags.BanMembers)) {
+        if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.BanMembers)) {
             await interaction.reply({
                 content: '❌ Vous n\'avez pas la permission de débannir des membres.',
-                flags: 64
+                flags: MessageFlags.Ephemeral
             });
             return;
         }
@@ -36,10 +32,11 @@ module.exports = {
                 content: `✅ L'utilisateur avec l'ID **${userId}** a été débanni.`,
                 flags: 64
             });
-        } catch {
+        } catch (error) {
+            logSafeError('Unable to unban user:', error);
             await interaction.reply({
                 content: '❌ Utilisateur non trouvé ou pas banni.',
-                flags: 64
+                flags: MessageFlags.Ephemeral
             });
         }
     },

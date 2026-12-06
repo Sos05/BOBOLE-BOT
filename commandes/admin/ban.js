@@ -1,5 +1,7 @@
 const { SlashCommandBuilder } = require('discord.js');
 const { PermissionsBitField, EmbedBuilder, MessageFlags } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -15,19 +17,31 @@ module.exports = {
                 .setRequired(false)),
 
     async execute(interaction) {
-        if (!interaction.member.permissions.has(PermissionsBitField.Flags.BanMembers)) {
+        if (!await requireGuildInteraction(interaction)) return;
+
+        if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.BanMembers)) {
             await interaction.reply({ content: '❌ Vous n\'avez pas la permission de bannir des membres.', flags: [MessageFlags.Ephemeral] });
             return;
         }
 
         const user = interaction.options.getUser('utilisateur');
         const raison = interaction.options.getString('raison') || 'Aucune raison fournie.';
-        const member = interaction.guild.members.cache.get(user.id);
+        let member;
+        try {
+            member = await interaction.guild.members.fetch(user.id, { force: true });
+        } catch (error) {
+            if (Number(error.code) === 10007) {
+                await interaction.reply({ content: '❌ Utilisateur non trouvé dans le serveur.', flags: [MessageFlags.Ephemeral] });
+            } else {
+                logSafeError('Unable to fetch member for ban:', error);
+                await interaction.reply({ content: '❌ Impossible de vérifier ce membre.', flags: [MessageFlags.Ephemeral] });
+            }
+            return;
+        }
 
-        if (member) {
-            try {
-                await member.ban({ reason: raison });
-                
+        try {
+            await member.ban({ reason: raison });
+
                 const embed = new EmbedBuilder()
                     .setTitle('🚫 Bannissement réussi')
                     .setDescription(`L'utilisateur **${user.tag}** a été banni avec succès. 🛑`)
@@ -39,13 +53,10 @@ module.exports = {
                     .setThumbnail(user.displayAvatarURL())
                     .setFooter({ text: 'Action effectuée par ' + interaction.user.tag, iconURL: interaction.user.displayAvatarURL() });
 
-                await interaction.reply({ embeds: [embed] });
-            } catch (error) {
-                console.error('Erreur lors du bannissement de l\'utilisateur :', error);
-                await interaction.reply({ content: '⚠️ Une erreur est survenue lors du bannissement de cet utilisateur.', flags: [MessageFlags.Ephemeral] });
-            }
-        } else {
-            await interaction.reply({ content: '❌ Utilisateur non trouvé ou l\'utilisateur n\'est pas dans le serveur.', flags: [MessageFlags.Ephemeral] });
+            await interaction.reply({ embeds: [embed] });
+        } catch (error) {
+            logSafeError('Unable to ban member:', error);
+            await interaction.reply({ content: '⚠️ Une erreur est survenue lors du bannissement de cet utilisateur.', flags: [MessageFlags.Ephemeral] });
         }
     },
 };

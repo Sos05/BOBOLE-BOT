@@ -1,12 +1,15 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { PermissionsBitField, EmbedBuilder } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
 
 function parseDuration(input) {
     if (!input) return null;
     const match = input.match(/^(\d+)(s|m|h|d)$/);
     if (!match) return null;
 
-    const value = parseInt(match[1]);
+    const value = Number(match[1]);
+    if (!Number.isSafeInteger(value)) return null;
     const unit = match[2];
 
     switch (unit) {
@@ -39,7 +42,9 @@ module.exports = {
         ),
 
     async execute(interaction) {
-        if (!interaction.member.permissions.has(PermissionsBitField.Flags.MuteMembers)) {
+        if (!await requireGuildInteraction(interaction)) return;
+
+        if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.ModerateMembers)) {
             await interaction.reply({ content: '❌ Vous n\'avez pas la permission de mute des membres.', flags: 64 });
             return;
         }
@@ -54,14 +59,21 @@ module.exports = {
         }
 
         const duration = parseDuration(durationInput);
-        if (!duration) {
+        if (!duration || duration > 28 * 24 * 60 * 60 * 1000) {
             await interaction.reply({ content: '❌ Durée invalide. Utilisez par exemple : 10m, 2h, 3d.', flags: 64 });
             return;
         }
 
-        const member = interaction.guild.members.cache.get(user.id);
-        if (!member) {
-            await interaction.reply({ content: '❌ Utilisateur introuvable.', flags: 64 });
+        let member;
+        try {
+            member = await interaction.guild.members.fetch(user.id, { force: true });
+        } catch (error) {
+            if (Number(error.code) === 10007) {
+                await interaction.reply({ content: '❌ Utilisateur introuvable.', flags: 64 });
+            } else {
+                logSafeError('Unable to fetch member for timeout:', error);
+                await interaction.reply({ content: '❌ Impossible de vérifier ce membre.', flags: 64 });
+            }
             return;
         }
 
@@ -86,7 +98,8 @@ module.exports = {
                 .setFooter({ text: 'Mute réalisé avec succès', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.reply({ embeds: [muteEmbed] });
-        } catch {
+        } catch (error) {
+            logSafeError('Unable to timeout member:', error);
             await interaction.reply({ content: '❌ Erreur lors du mute de l\'utilisateur.', flags: 64 });
         }
     },

@@ -1,5 +1,8 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { PermissionsBitField, MessageFlags } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { sendToMembers } = require('../../lib/bulk-dm');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -8,34 +11,39 @@ module.exports = {
         .addStringOption(option =>
             option.setName('message')
                 .setDescription('Le message à envoyer')
-                .setRequired(true)),
+                .setRequired(true)
+                .setMaxLength(2000)),
     async execute(interaction) {
-        if (!interaction.member.permissions.has(PermissionsBitField.Flags.Administrator)) {
+        if (!await requireGuildInteraction(interaction)) return;
+        if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.Administrator)) {
             await interaction.reply({ content: 'Vous devez être administrateur pour utiliser cette commande.', flags: MessageFlags.Ephemeral });
             return;
         }
 
         const messageContent = interaction.options.getString('message');
-
-        const promises = [];
-        interaction.guild.members.cache.forEach(member => {
-            if (!member.user.bot && member.permissions.has(PermissionsBitField.Flags.ViewChannel)) {
-                promises.push(
-                    member.send(messageContent).then(() => {
-                        console.log(`Message envoyé à ${member.user.tag}`);
-                    }).catch(error => {
-                        console.error(`Impossible d'envoyer un message à ${member.user.tag}. Erreur :`, error);
-                    })
-                );
-            }
-        });
-
-        try {
-            await Promise.all(promises);
-            await interaction.reply({ content: 'Message envoyé à tous les membres du serveur.', flags: MessageFlags.Ephemeral });
-        } catch (error) {
-            console.error('Erreur lors de l\'envoi des messages aux membres :', error);
-            await interaction.reply({ content: 'Une erreur est survenue lors de l\'envoi du message.', flags: MessageFlags.Ephemeral });
+        if (messageContent.length > 2000) {
+            await interaction.reply({ content: 'Le message ne peut pas dépasser 2 000 caractères.', flags: MessageFlags.Ephemeral });
+            return;
         }
+
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
+        let allMembers;
+        try {
+            allMembers = await interaction.guild.members.fetch();
+        } catch (error) {
+            logSafeError('Bulk DM failed:', error);
+            await interaction.editReply({
+                content: '❌ Impossible de charger tous les membres. Active l’intent privilégié « Server Members » dans le portail Discord.'
+            });
+            return;
+        }
+
+        const members = [...allMembers.values()].filter(member => !member.user.bot);
+        const result = await sendToMembers(members, messageContent);
+        const summary = result.failed
+            ? `✅ DM envoyés : ${result.sent}/${result.attempted} (${result.failed} échecs).`
+            : `✅ DM envoyés : ${result.sent}/${result.attempted}.`;
+        await interaction.editReply({ content: summary });
     },
 };

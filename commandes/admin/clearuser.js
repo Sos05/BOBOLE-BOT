@@ -1,5 +1,7 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { PermissionsBitField, MessageFlags } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -13,9 +15,11 @@ module.exports = {
             option.setName('nombre')
                 .setDescription('Nombre de messages à supprimer (1 à 100)')
                 .setRequired(true)),
-    
+
     async execute(interaction) {
-        if (!interaction.member.permissions.has(PermissionsBitField.Flags.ManageMessages)) {
+        if (!await requireGuildInteraction(interaction)) return;
+
+        if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.ManageMessages)) {
             return interaction.reply({
                 content: '❌ Vous n’avez pas la permission de gérer les messages.',
                 flags: MessageFlags.Ephemeral
@@ -56,7 +60,7 @@ module.exports = {
             });
 
         } catch (error) {
-            console.error('Erreur lors de la suppression des messages :', error);
+            logSafeError('Unable to clear member messages:', error);
             return interaction.reply({
                 content: '⚠️ Une erreur est survenue lors de la suppression des messages.',
                 flags: MessageFlags.Ephemeral

@@ -1,5 +1,7 @@
 const { SlashCommandBuilder } = require('@discordjs/builders');
 const { PermissionsBitField, EmbedBuilder } = require('discord.js');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -17,7 +19,9 @@ module.exports = {
         ),
 
     async execute(interaction) {
-        if (!interaction.member.permissions.has(PermissionsBitField.Flags.MuteMembers)) {
+        if (!await requireGuildInteraction(interaction)) return;
+
+        if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.ModerateMembers)) {
             await interaction.reply({ content: '❌ Vous n\'avez pas la permission de unmute des membres.', flags: 64 });
             return;
         }
@@ -25,9 +29,16 @@ module.exports = {
         const user = interaction.options.getUser('membre');
         const reason = interaction.options.getString('raison') || 'Aucune raison fournie';
 
-        const member = interaction.guild.members.cache.get(user.id);
-        if (!member) {
-            await interaction.reply({ content: '❌ Utilisateur introuvable.', flags: 64 });
+        let member;
+        try {
+            member = await interaction.guild.members.fetch(user.id, { force: true });
+        } catch (error) {
+            if (Number(error.code) === 10007) {
+                await interaction.reply({ content: '❌ Utilisateur introuvable.', flags: 64 });
+            } else {
+                logSafeError('Unable to fetch member for untimeout:', error);
+                await interaction.reply({ content: '❌ Impossible de vérifier ce membre.', flags: 64 });
+            }
             return;
         }
 
@@ -51,7 +62,8 @@ module.exports = {
                 .setFooter({ text: 'Unmute réalisé avec succès', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.reply({ embeds: [unmuteEmbed] });
-        } catch {
+        } catch (error) {
+            logSafeError('Unable to remove member timeout:', error);
             await interaction.reply({ content: '❌ Erreur lors de l\'unmute de l\'utilisateur.', flags: 64 });
         }
     },
