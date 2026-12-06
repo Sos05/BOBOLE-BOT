@@ -1,8 +1,14 @@
 const { SlashCommandBuilder, MessageFlags } = require('discord.js');
-const { joinVoiceChannel, createAudioPlayer, createAudioResource, getVoiceConnection, AudioPlayerStatus, VoiceConnectionStatus } = require('@discordjs/voice');
+const { AudioPlayerStatus, createAudioResource } = require('@discordjs/voice');
 const googleTTS = require('google-tts-api');
-
-const disconnectTimers = new Map();
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
+const {
+    getVoiceSession,
+    playVoiceResource,
+    stopVoiceSession,
+    waitForPlayerPlaying
+} = require('../../lib/voice');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -15,6 +21,8 @@ module.exports = {
                 .setMaxLength(200)
         ),
     async execute(interaction) {
+        if (!await requireGuildInteraction(interaction)) return;
+
         const { channel } = interaction.member.voice;
 
         if (!channel) {
@@ -29,6 +37,9 @@ module.exports = {
 
         await interaction.deferReply({ flags: [MessageFlags.Ephemeral] });
 
+        let session;
+        let responseAcknowledged = false;
+        let playbackFailurePending = false;
         try {
             const audioUrl = googleTTS.getAudioUrl(messageToSpeak, {
                 lang: 'fr',
@@ -36,65 +47,40 @@ module.exports = {
                 host: 'https://translate.google.com',
             });
 
-            let connection = getVoiceConnection(guildId);
-
-            if (!connection) {
-                connection = joinVoiceChannel({
-                    channelId: channel.id,
-                    guildId: guildId,
-                    adapterCreator: interaction.guild.voiceAdapterCreator,
-                });
-            }
-
-            if (disconnectTimers.has(guildId)) {
-                clearTimeout(disconnectTimers.get(guildId));
-            }
-
-            await new Promise((resolve, reject) => {
-                if (connection.state.status === VoiceConnectionStatus.Ready) {
-                    resolve();
-                } else {
-                    connection.once(VoiceConnectionStatus.Ready, resolve);
-                    connection.once(VoiceConnectionStatus.Disconnected, reject);
-                    connection.once(VoiceConnectionStatus.Destroyed, reject);
-                    setTimeout(() => reject(new Error('Timeout connexion')), 10000);
+            session = await getVoiceSession(interaction.client, interaction.guild, channel);
+            playVoiceResource(session, createAudioResource(audioUrl), {
+                onError: async () => {
+                    if (!responseAcknowledged) {
+                        playbackFailurePending = true;
+                        return;
+                    }
+                    await interaction.followUp({
+                        content: '❌ La lecture audio a échoué.',
+                        flags: [MessageFlags.Ephemeral]
+                    });
                 }
             });
 
-            const player = createAudioPlayer();
-            const resource = createAudioResource(audioUrl);
+            await waitForPlayerPlaying(session.player);
+            if (playbackFailurePending || session.player.state.status !== AudioPlayerStatus.Playing) {
+                throw new Error('Audio playback stopped before it could be confirmed.');
+            }
 
-            player.on(AudioPlayerStatus.Idle, () => {
-                const timer = setTimeout(() => {
-                    const conn = getVoiceConnection(guildId);
-                    if (conn) {
-                        conn.destroy();
-                        disconnectTimers.delete(guildId);
-                    }
-                }, 600000);
-
-                disconnectTimers.set(guildId, timer);
-            });
-
-            player.on('error', error => {
-                console.error('Erreur player:', error);
-            });
-
-            connection.subscribe(player);
-            player.play(resource);
-
-            await interaction.editReply({ content: `🗣️ **Dit :** "${messageToSpeak}"` });
-
-        } catch (error) {
-            console.error('Erreur TTS:', error);
-
-            if (interaction.deferred || interaction.replied) {
-                await interaction.editReply({ content: '❌ Erreur lors de la synthèse vocale.' });
-            } else {
-                await interaction.reply({
-                    content: '❌ Erreur lors de la synthèse vocale.',
+            await interaction.editReply({ content: `🗣️ Lecture en cours : "${messageToSpeak}"` });
+            responseAcknowledged = true;
+            if (playbackFailurePending) {
+                await interaction.followUp({
+                    content: '❌ La lecture audio a échoué.',
                     flags: [MessageFlags.Ephemeral]
                 });
+            }
+        } catch (error) {
+            logSafeError('TTS playback failed:', error);
+            if (session && interaction.client.voiceSessions?.get(guildId) === session && !responseAcknowledged) {
+                stopVoiceSession(interaction.client, guildId);
+            }
+            if (!responseAcknowledged) {
+                await interaction.editReply({ content: '❌ Erreur lors de la synthèse vocale.' });
             }
         }
     },

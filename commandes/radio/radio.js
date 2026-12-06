@@ -1,7 +1,37 @@
 const { SlashCommandBuilder, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require('discord.js');
-const { joinVoiceChannel, createAudioPlayer, createAudioResource, getVoiceConnection, AudioPlayerStatus } = require('@discordjs/voice');
+const { AudioPlayerStatus, createAudioResource } = require('@discordjs/voice');
+const fs = require('node:fs');
+const path = require('node:path');
+const { requireGuildInteraction } = require('../../lib/interaction');
+const { logSafeError } = require('../../lib/logger');
+const {
+    getVoiceSession,
+    playVoiceResource,
+    stopVoiceSession,
+    waitForPlayerPlaying
+} = require('../../lib/voice');
 
-const bobolePlaylist = require('./playlist.json');
+function loadBobolePlaylist(playlistPath = path.join(__dirname, 'playlist.json')) {
+    if (!fs.existsSync(playlistPath)) {
+        return [];
+    }
+
+    const playlist = JSON.parse(fs.readFileSync(playlistPath, 'utf8'));
+    if (!Array.isArray(playlist) || playlist.some(url => {
+        if (typeof url !== 'string') {
+            return true;
+        }
+        try {
+            return new URL(url).protocol !== 'https:';
+        } catch {
+            return true;
+        }
+    })) {
+        throw new Error('The Bobole playlist must be an array of HTTPS URLs.');
+    }
+
+    return playlist;
+}
 
 const radioStations = [
     { label: 'Bobole Radio', description: 'Playlist rempli de boboleries.', value: 'bobole_custom', emoji: '🤖' },
@@ -35,8 +65,11 @@ module.exports = {
     data: new SlashCommandBuilder()
         .setName('radio')
         .setDescription('Lance le lecteur de radio.'),
+    loadBobolePlaylist,
 
     async execute(interaction) {
+        if (!await requireGuildInteraction(interaction)) return;
+
         const guild = interaction.guild;
         const client = interaction.client;
         const voiceChannel = interaction.member.voice.channel;
@@ -62,53 +95,54 @@ module.exports = {
 
             await interaction.deferUpdate();
 
-            if (client.timeouts && client.timeouts.has(guild.id)) {
-                clearTimeout(client.timeouts.get(guild.id));
-                client.timeouts.delete(guild.id);
-            }
-
+            let playbackAcknowledged = false;
+            let playbackFailurePending = false;
             try {
-                const connection = getVoiceConnection(guild.id) || joinVoiceChannel({
-                    channelId: voiceChannel.id,
-                    guildId: guild.id,
-                    adapterCreator: guild.voiceAdapterCreator,
-                    selfDeaf: true,
-                    group: 'default'
-                });
+                const bobolePlaylist = selectedRadioValue === 'bobole_custom' ? loadBobolePlaylist() : [];
+                if (selectedRadioValue === 'bobole_custom' && bobolePlaylist.length === 0) {
+                    await interaction.followUp({
+                        content: '❌ La playlist privée n’est pas configurée ou est vide.',
+                        flags: [MessageFlags.Ephemeral]
+                    });
+                    return;
+                }
 
-                const player = createAudioPlayer();
+                const session = await getVoiceSession(client, guild, voiceChannel);
+                const onPlaybackError = async () => {
+                    if (!playbackAcknowledged) {
+                        playbackFailurePending = true;
+                        return;
+                    }
+                    await interaction.followUp({
+                        content: '❌ La lecture radio a échoué.',
+                        flags: [MessageFlags.Ephemeral]
+                    });
+                };
 
-                player.on('error', error => {
-                    console.error('Erreur radio:', error);
-                });
-
-                const playNext = (isFirst = false) => {
+                const playNext = () => {
                     let urlToPlay = selectedRadioValue;
                     if (selectedRadioValue === 'bobole_custom') {
                         urlToPlay = bobolePlaylist[Math.floor(Math.random() * bobolePlaylist.length)];
                     }
-                    const resource = createAudioResource(urlToPlay);
-                    player.play(resource);
+                    playVoiceResource(session, createAudioResource(urlToPlay), {
+                        onIdle: selectedRadioValue === 'bobole_custom' ? () => {
+                            if (client.voiceSessions.get(guild.id) === session) {
+                                playNext();
+                            }
+                        } : null,
+                        onError: onPlaybackError
+                    });
                 };
 
-                connection.subscribe(player);
-                playNext(true);
-
-                player.on(AudioPlayerStatus.Idle, () => {
-                    if (selectedRadioValue === 'bobole_custom') {
-                        playNext();
-                    } else {
-                        const timeout = setTimeout(() => {
-                            if (connection) connection.destroy();
-                        }, 300000);
-                        if (!client.timeouts) client.timeouts = new Map();
-                        client.timeouts.set(guild.id, timeout);
-                    }
-                });
+                playNext();
+                await waitForPlayerPlaying(session.player);
+                if (playbackFailurePending || session.player.state.status !== AudioPlayerStatus.Playing) {
+                    throw new Error('Radio playback stopped before it could be confirmed.');
+                }
 
                 const embed = new EmbedBuilder()
                     .setTitle(`${selectedRadio.emoji} En cours : ${selectedRadio.label}`)
-                    .setDescription(`*${selectedRadio.description}*\n\nLecture en boucle activée.`)
+                    .setDescription(`*${selectedRadio.description}*\n\nLecture en cours.`)
                     .setColor('#2ecc71');
 
                 const row = new ActionRowBuilder().addComponents(
@@ -117,17 +151,28 @@ module.exports = {
                 );
 
                 await interaction.followUp({ embeds: [embed], components: [row], flags: [MessageFlags.Ephemeral] });
+                playbackAcknowledged = true;
+                if (playbackFailurePending) {
+                    await onPlaybackError();
+                }
             } catch (error) {
-                console.error(error);
-                await interaction.followUp({ content: '❌ Erreur de connexion.', flags: [MessageFlags.Ephemeral] });
+                logSafeError('Radio playback failed:', error);
+                if (!playbackAcknowledged) {
+                    if (client.voiceSessions.has(guild.id)) {
+                        stopVoiceSession(client, guild.id);
+                    }
+                    await interaction.followUp({
+                        content: playbackFailurePending ? '❌ La lecture radio a échoué.' : '❌ Erreur de connexion.',
+                        flags: [MessageFlags.Ephemeral]
+                    });
+                }
             }
         }
 
         if (interaction.isButton()) {
             await interaction.deferUpdate();
             if (interaction.customId === 'radio_stop') {
-                const connection = getVoiceConnection(guild.id);
-                if (connection) connection.destroy();
+                stopVoiceSession(client, guild.id);
                 await interaction.followUp({ content: '⏹️ Radio arrêtée.', flags: [MessageFlags.Ephemeral] });
             } else if (interaction.customId === 'radio_change') {
                 const embed = new EmbedBuilder().setTitle('📻 Choisissez votre nouvelle radio').setColor('#3498db');

@@ -3,14 +3,16 @@ const { Client, GatewayIntentBits, Collection, ActivityType, MessageFlags } = re
 const fs = require('fs');
 const status = { status: "online" };
 const path = require('path');
-const { getVoiceConnection } = require('@discordjs/voice');
 const { Player } = require('discord-player');
+const { clearVoiceDisconnectTimer, scheduleVoiceDisconnect } = require('./lib/voice');
+const { respondSafely } = require('./lib/interaction');
+const { logSafeError } = require('./lib/logger');
 
 const client = new Client({
     intents: [
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildVoiceStates,
-        GatewayIntentBits.MessageContent
+        GatewayIntentBits.GuildMembers
     ]
 });
 
@@ -25,6 +27,9 @@ client.player = new Player(client, {
 client.commands = new Collection();
 client.queue = new Collection();
 client.timeouts = new Collection();
+client.voiceSessions = new Map();
+client.voiceSessionPromises = new Map();
+client.voiceDisconnectTimers = new Map();
 
 const commandFolders = fs.readdirSync(path.join(__dirname, 'commandes'));
 for (const folder of commandFolders) {
@@ -49,29 +54,30 @@ client.once('clientReady', (readyClient) => {
 });
 
 client.on('voiceStateUpdate', (oldState, newState) => {
-    if (oldState.channelId && !newState.channelId) {
-        const voiceConnection = getVoiceConnection(oldState.guild.id);
-        if (voiceConnection && voiceConnection.joinConfig.channelId === oldState.channelId) {
-            const channel = oldState.channel;
-            const membersCount = channel.members.filter(member => !member.user.bot).size;
-
-            if (membersCount === 0) {
-                if (client.timeouts.has(oldState.guild.id)) {
-                    clearTimeout(client.timeouts.get(oldState.guild.id));
-                }
-                const timeoutId = setTimeout(() => {
-                    const existingConnection = getVoiceConnection(oldState.guild.id);
-                    if (existingConnection) {
-                        existingConnection.destroy();
-                        console.log(`Déconnecté du salon vocal car il est vide.`);
-                        client.timeouts.delete(oldState.guild.id);
-                    }
-                }, 30 * 60 * 1000);
-
-                client.timeouts.set(oldState.guild.id, timeoutId);
-            }
-        }
+    const guildId = oldState.guild.id;
+    const session = client.voiceSessions.get(guildId);
+    if (!session) {
+        return;
     }
+
+    const voiceChannelId = session.connection.joinConfig.channelId;
+    if (newState.channelId === voiceChannelId) {
+        clearVoiceDisconnectTimer(client, guildId);
+        return;
+    }
+    if (oldState.channelId !== voiceChannelId) {
+        return;
+    }
+
+    const channel = oldState.guild.channels.cache.get(voiceChannelId);
+    if (!channel || channel.members.some(member => !member.user.bot)) {
+        return;
+    }
+
+    scheduleVoiceDisconnect(client, guildId, 30 * 60 * 1000, () => {
+        const currentChannel = oldState.guild.channels.cache.get(voiceChannelId);
+        return Boolean(currentChannel && !currentChannel.members.some(member => !member.user.bot));
+    });
 });
 
 client.on('interactionCreate', async (interaction) => {
@@ -81,12 +87,8 @@ client.on('interactionCreate', async (interaction) => {
         try {
             await command.execute(interaction);
         } catch (error) {
-            console.error('❌ Erreur (Commande) :', error);
-            if (interaction.replied || interaction.deferred) {
-                await interaction.followUp({ content: 'Une erreur est survenue.', flags: [MessageFlags.Ephemeral] });
-            } else {
-                await interaction.reply({ content: 'Une erreur est survenue.', flags: [MessageFlags.Ephemeral] });
-            }
+            logSafeError('Command execution failed:', error);
+            await respondSafely(interaction, { content: 'Une erreur est survenue.', flags: MessageFlags.Ephemeral });
         }
         return;
     }
@@ -97,19 +99,15 @@ client.on('interactionCreate', async (interaction) => {
         const command = client.commands.get(commandName);
 
         if (!command) {
-            console.error(`Aucune commande trouvée pour le customId: ${customId}`);
-            return interaction.reply({ content: 'Une erreur est survenue.', flags: [MessageFlags.Ephemeral] });
+            logSafeError('No command found for component:', { name: 'UnknownCommand' });
+            return respondSafely(interaction, { content: 'Une erreur est survenue.', flags: MessageFlags.Ephemeral });
         }
 
         try {
             await command.execute(interaction);
         } catch (error) {
-            console.error(`❌ Erreur (Composant ${customId}) :`, error);
-            if (interaction.replied || interaction.deferred) {
-                await interaction.followUp({ content: 'Une erreur est survenue.', flags: [MessageFlags.Ephemeral] });
-            } else {
-                await interaction.reply({ content: 'Une erreur est survenue.', flags: [MessageFlags.Ephemeral] });
-            }
+            logSafeError('Component execution failed:', error);
+            await respondSafely(interaction, { content: 'Une erreur est survenue.', flags: MessageFlags.Ephemeral });
         }
     }
 });
