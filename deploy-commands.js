@@ -3,6 +3,7 @@ const { REST } = require('@discordjs/rest');
 const { Routes } = require('discord-api-types/v10');
 const fs = require('fs');
 const path = require('path');
+const { logSafeError } = require('./lib/logger');
 
 const commands = [];
 
@@ -29,6 +30,7 @@ const rest = new REST({ version: '10' }).setToken(process.env.TOKEN);
     );
     console.log('✅ Commandes globales déployées avec succès !');
   } catch (error) {
-    console.error('❌ Erreur lors du déploiement global des commandes :', error);
+    logSafeError('Global command deployment failed:', error);
+    process.exitCode = 1;
   }
 })();
