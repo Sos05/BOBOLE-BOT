@@ -37,6 +37,37 @@ test('mpall fetches all members and returns a concise result', async () => {
     assert.equal(reply, '✅ DM envoyés : 2/2.');
 });
 
+test('mpall marks partial delivery with a warning and correct failure counts', async () => {
+    for (const [failures, expected] of [
+        [1, '⚠️ DM envoyés : 1/2 (1 échec).'],
+        [2, '⚠️ DM envoyés : 1/3 (2 échecs).']
+    ]) {
+        let reply;
+        const members = new Map(
+            Array.from({ length: failures + 1 }, (_, index) => [
+                `user-${index}`,
+                {
+                    user: { bot: false },
+                    send: async () => {
+                        if (index < failures) throw new Error('DM unavailable');
+                    }
+                }
+            ])
+        );
+        const interaction = {
+            inGuild: () => true,
+            memberPermissions: { has: () => true },
+            guild: { members: { fetch: async () => members } },
+            options: { getString: () => 'Hello' },
+            deferReply: async () => {},
+            editReply: async payload => { reply = payload.content; }
+        };
+
+        await command.execute(interaction);
+        assert.equal(reply, expected);
+    }
+});
+
 test('mpall explains the privileged-intent requirement when member fetching fails', async () => {
     let reply;
     const interaction = {

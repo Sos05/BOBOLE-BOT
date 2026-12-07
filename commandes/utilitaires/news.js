@@ -91,7 +91,7 @@ module.exports = {
         } catch (error) {
             logSafeError('News API request failed:', error);
             
-            let messageErreur = "Une erreur est survenue lors de la récupération des nouvelles. Veuillez vérifier votre clé NewsAPI dans `.env`.";
+            const messageErreur = 'Le service d’actualités est indisponible pour le moment. Veuillez réessayer plus tard.';
 
             await interaction.editReply({ 
                 content: messageErreur, 
