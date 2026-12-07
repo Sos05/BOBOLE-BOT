@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 const { batchEmbeds, splitText } = require('../../lib/discord-text');
 const { downloadBuffer } = require('../../lib/http');
@@ -22,7 +22,8 @@ module.exports = {
                 .setRequired(false)),
 
     async execute(interaction) {
-        await interaction.deferReply();
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        await interaction.editReply({ content: '⏳ Gemini réfléchit à votre question...' });
 
         const question = interaction.options.getString('question');
         const attachment = interaction.options.getAttachment('fichier');
@@ -66,9 +67,9 @@ module.exports = {
 
             for (const [index, batch] of batchEmbeds(embeds).entries()) {
                 if (index === 0) {
-                    await interaction.editReply({ embeds: batch });
+                    await interaction.editReply({ content: '', embeds: batch });
                 } else {
-                    await interaction.followUp({ embeds: batch });
+                    await interaction.followUp({ embeds: batch, flags: MessageFlags.Ephemeral });
                 }
             }
 

@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder, MessageFlags } = require('discord.js');
 const { downloadBuffer } = require('../../lib/http');
 const { logSafeError } = require('../../lib/logger');
 
@@ -13,7 +13,8 @@ module.exports = {
                 .setMaxLength(500)),
 
     async execute(interaction) {
-        await interaction.deferReply();
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        await interaction.editReply({ content: '⏳ Génération de l’image en cours...' });
 
         const prompt = interaction.options.getString('description');
         if (prompt.length > 500) {
@@ -43,7 +44,7 @@ module.exports = {
                 .setFooter({ text: 'Généré via Pollinations.ai' })
                 .setTimestamp();
 
-            await interaction.editReply({ embeds: [embed], files: [attachment] });
+            await interaction.editReply({ content: '', embeds: [embed], files: [attachment] });
         } catch (error) {
             logSafeError('Image generation failed:', error);
             const status = error?.response?.status;
