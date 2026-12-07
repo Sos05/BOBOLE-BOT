@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, MessageFlags } = require('discord.js');
 const axios = require('axios');
 const { logSafeError } = require('../../lib/logger');
 
@@ -19,15 +19,15 @@ module.exports = {
         ),
 
     async execute(interaction) {
-        await interaction.deferReply(); 
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        await interaction.editReply({ content: '⏳ Recherche des actualités en cours...' });
 
         const pageNumber = interaction.options.getInteger('page') || 1;
         const query = 'actualité';
         
         if (pageNumber > MAX_PAGES_LIMIT) {
              return interaction.editReply({ 
-                content: `Désolé, la limite de recherche de NewsAPI est fixée à **${MAX_PAGES_LIMIT}** pages. Veuillez choisir un numéro de page inférieur.`,
-                ephemeral: true 
+                content: `Désolé, la limite de recherche de NewsAPI est fixée à **${MAX_PAGES_LIMIT}** pages. Veuillez choisir un numéro de page inférieur.`
             });
         }
         
@@ -54,7 +54,7 @@ module.exports = {
                 const message = (pageNumber > totalPages && totalPages > 0) 
                     ? `Désolé, la page **${pageNumber}** n'existe pas. Il n'y a que **${totalPages}** pages de résultats (max. ${MAX_PAGES_LIMIT}).`
                     : "Désolé, l'API n'a trouvé aucun gros titre récent en français. Veuillez réessayer plus tard.";
-                return interaction.editReply({ content: message, ephemeral: true });
+                return interaction.editReply({ content: message });
             }
 
             const newsEmbed = new EmbedBuilder()
@@ -86,17 +86,14 @@ module.exports = {
                 newsEmbed.setImage(articles[0].urlToImage);
             }
             
-            await interaction.editReply({ embeds: [newsEmbed] });
+            await interaction.editReply({ content: '', embeds: [newsEmbed] });
 
         } catch (error) {
             logSafeError('News API request failed:', error);
             
             const messageErreur = 'Le service d’actualités est indisponible pour le moment. Veuillez réessayer plus tard.';
 
-            await interaction.editReply({ 
-                content: messageErreur, 
-                ephemeral: true 
-            });
+            await interaction.editReply({ content: messageErreur });
         }
     },
 };
