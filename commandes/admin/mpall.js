@@ -41,8 +41,9 @@ module.exports = {
 
         const members = [...allMembers.values()].filter(member => !member.user.bot);
         const result = await sendToMembers(members, messageContent);
+        const failures = result.failed === 1 ? '1 échec' : `${result.failed} échecs`;
         const summary = result.failed
-            ? `✅ DM envoyés : ${result.sent}/${result.attempted} (${result.failed} échecs).`
+            ? `⚠️ DM envoyés : ${result.sent}/${result.attempted} (${failures}).`
             : `✅ DM envoyés : ${result.sent}/${result.attempted}.`;
         await interaction.editReply({ content: summary });
     },
