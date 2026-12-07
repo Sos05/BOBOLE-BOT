@@ -24,16 +24,16 @@ function parseDuration(input) {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('mute')
-        .setDescription('Mute un utilisateur')
+        .setDescription('Applique un timeout temporaire à un membre.')
         .addUserOption(option =>
             option.setName('membre')
-                .setDescription('Le membre à mute')
+                .setDescription('Le membre à mettre en timeout.')
                 .setRequired(true)
         )
         .addStringOption(option =>
             option.setName('temps')
-                .setDescription('Durée du mute (ex: 10m, 2h, 3d)')
-                .setRequired(false)
+                .setDescription('Durée entière : 10s (secondes), 10m (minutes), 2h (heures) ou 3d (jours) ; max. 28 jours.')
+                .setRequired(true)
         )
         .addStringOption(option =>
             option.setName('raison')

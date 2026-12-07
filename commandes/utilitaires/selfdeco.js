@@ -8,7 +8,7 @@ function getTimerKey(guildId, userId) {
 }
 
 function parseDuration(durationString) {
-    const timeRegex = /^(\d+)([smh])$/;
+    const timeRegex = /^(\d+)([smhd])$/;
     const match = durationString.toLowerCase().match(timeRegex);
     if (!match) return null;
     const value = parseInt(match[1]);
@@ -17,6 +17,7 @@ function parseDuration(durationString) {
         case 's': return value * 1000;
         case 'm': return value * 1000 * 60;
         case 'h': return value * 1000 * 60 * 60;
+        case 'd': return value * 24 * 60 * 60 * 1000;
         default: return null;
     }
 }
@@ -27,7 +28,7 @@ module.exports = {
         .setDescription('Vous déconnecte du salon vocal après une durée définie.')
         .addStringOption(option =>
             option.setName('duree')
-                .setDescription('La durée avant la déconnexion (ex: 10s, 5m, 2h).')
+                .setDescription('Durée avant déconnexion (ex. 10s, 5m, 2h ou 1d; maximum ~24 jours et 20 heures).')
                 .setRequired(true)),
 
     async execute(interaction) {

@@ -9,8 +9,10 @@ module.exports = {
         .setDescription('Supprime un nombre de messages dans le salon actuel')
         .addIntegerOption(option =>
             option.setName('nombre')
-                .setDescription('Nombre de messages à supprimer (max 100)')
-                .setRequired(true)),
+                .setDescription('Nombre de messages à supprimer (1 à 100)')
+                .setRequired(true)
+                .setMinValue(1)
+                .setMaxValue(100)),
 
     async execute(interaction) {
         if (!await requireGuildInteraction(interaction)) return;

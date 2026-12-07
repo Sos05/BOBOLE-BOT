@@ -9,7 +9,7 @@ module.exports = {
         .setDescription('Débannit un utilisateur du serveur')
         .addStringOption(option =>
             option.setName('utilisateur')
-                .setDescription('L\'ID de l\'utilisateur à débannir')
+                .setDescription('L’ID Discord de l’utilisateur à débannir')
                 .setRequired(true)
         ),
 
