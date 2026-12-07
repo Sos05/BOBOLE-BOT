@@ -108,3 +108,30 @@ test('mute requires ModerateMembers and fetches the target member', async () => 
     assert.deepEqual(timeout, { duration: 60 * 60 * 1000, reason: 'test reason' });
     assert.equal(response.embeds.length, 1);
 });
+
+test('moderation command options explain timeout duration and the unban ID', () => {
+    const mute = require('../commandes/admin/mute');
+    const unban = require('../commandes/admin/unban');
+
+    const muteTime = mute.data.toJSON().options.find(option => option.name === 'temps');
+    const unbanUser = unban.data.toJSON().options.find(option => option.name === 'utilisateur');
+
+    assert.equal(muteTime.required, true);
+    assert.match(muteTime.description, /10s.*secondes.*10m.*minutes.*2h.*heures.*3d.*jours.*28 jours/);
+    assert.ok(muteTime.description.length <= 100);
+    assert.match(unbanUser.description, /ID Discord/);
+});
+
+test('clear options advertise and enforce the existing count limits', () => {
+    const clear = require('../commandes/admin/clear');
+    const clearUser = require('../commandes/admin/clearuser');
+    const clearCount = clear.data.toJSON().options.find(option => option.name === 'nombre');
+    const clearUserDescription = clearUser.data.toJSON().description;
+
+    assert.equal(clearCount.min_value, 1);
+    assert.equal(clearCount.max_value, 100);
+    assert.match(clearCount.description, /1 à 100/);
+    assert.match(clearUserDescription, /100 derniers/);
+    assert.match(clearUserDescription, /plus de 14 jours restent/);
+    assert.ok(clearUserDescription.length <= 100);
+});
