@@ -1,5 +1,46 @@
-const { SlashCommandBuilder } = require('discord.js');
-const { EmbedBuilder } = require('discord.js');
+const { SlashCommandBuilder, EmbedBuilder, AttachmentBuilder } = require('discord.js');
+
+const EMBED_FIELD_LIMIT = 1024;
+const EMBED_FIELD_COUNT_LIMIT = 25;
+const EMBED_TEXT_LIMIT = 6000;
+
+function getEmbedTextLength(embed) {
+    const data = embed.toJSON();
+    return (data.title?.length || 0)
+        + (data.description?.length || 0)
+        + (data.footer?.text?.length || 0)
+        + (data.author?.name?.length || 0)
+        + (data.fields || []).reduce((total, field) => total + field.name.length + field.value.length, 0);
+}
+
+function createRoleFields(roles, roleCount) {
+    if (roles.length === 0) {
+        return [{ name: `🎭 Rôles (${roleCount})`, value: 'Aucun rôle', inline: false }];
+    }
+
+    const chunks = [];
+    let chunk = [];
+    let chunkLength = 0;
+
+    for (const role of roles) {
+        const nextLength = chunkLength + (chunk.length > 0 ? 1 : 0) + role.length;
+        if (nextLength > EMBED_FIELD_LIMIT) {
+            chunks.push(chunk);
+            chunk = [];
+            chunkLength = 0;
+        }
+
+        chunkLength += (chunk.length > 0 ? 1 : 0) + role.length;
+        chunk.push(role);
+    }
+    chunks.push(chunk);
+
+    return chunks.map((roleChunk, index) => ({
+        name: index === 0 ? `🎭 Rôles (${roleCount})` : '🎭 Rôles (suite)',
+        value: roleChunk.join('\n'),
+        inline: false
+    }));
+}
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -29,19 +70,42 @@ module.exports = {
 
         if (member) {
             const joinedAt = `<t:${Math.floor(member.joinedTimestamp / 1000)}:F>`;
-            const memberRoles = member.roles.cache.filter(role => role.name !== '@everyone').map(role => role.toString()).join(', ') || 'Aucun rôle';
+            const roles = member.roles.cache.filter(role => role.name !== '@everyone').map(role => role.toString());
+            const roleCount = member.roles.cache.size - 1;
+            const boostValue = member.premiumSince
+                ? `✨ Boost depuis le <t:${Math.floor(member.premiumSinceTimestamp / 1000)}:F>`
+                : '❌';
+            const boostField = { name: '💎 Statut de Boost', value: boostValue, inline: false };
 
-            embed.addFields(
-                { name: '📥 Serveur rejoint le', value: joinedAt, inline: false },
-                { name: `🎭 Rôles (${member.roles.cache.size - 1})`, value: memberRoles, inline: false }
+            embed.addFields({ name: '📥 Serveur rejoint le', value: joinedAt, inline: false });
+
+            let roleFields = createRoleFields(roles, roleCount);
+            const roleTextLength = roleFields.reduce(
+                (total, field) => total + field.name.length + field.value.length,
+                0
             );
+            const requiredFieldCount = embed.toJSON().fields.length + roleFields.length + 1;
+            const requiredTextLength = getEmbedTextLength(embed)
+                + roleTextLength
+                + boostField.name.length
+                + boostField.value.length;
+            const rolesFitInEmbed = roleFields.every(field => field.value.length <= EMBED_FIELD_LIMIT)
+                && requiredFieldCount <= EMBED_FIELD_COUNT_LIMIT
+                && requiredTextLength <= EMBED_TEXT_LIMIT;
+            const files = [];
 
-            if (member.premiumSince) {
-                const boostedSince = `<t:${Math.floor(member.premiumSinceTimestamp / 1000)}:F>`;
-                embed.addFields({ name: '💎 Statut de Boost', value: `✨ Boost depuis le ${boostedSince}`, inline: false });
-            } else {
-                embed.addFields({ name: '💎 Statut de Boost', value: '❌', inline: false });
+            if (!rolesFitInEmbed && roles.length > 0) {
+                roleFields = [{
+                    name: `🎭 Rôles (${roleCount})`,
+                    value: 'Liste complète jointe dans roles.txt.',
+                    inline: false
+                }];
+                files.push(new AttachmentBuilder(Buffer.from(roles.join('\n'), 'utf8'), { name: 'roles.txt' }));
             }
+
+            embed.addFields(...roleFields, boostField);
+            await interaction.reply(files.length > 0 ? { embeds: [embed], files } : { embeds: [embed] });
+            return;
         }
 
         await interaction.reply({ embeds: [embed] });
