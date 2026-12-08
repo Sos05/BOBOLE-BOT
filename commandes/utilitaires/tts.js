@@ -13,10 +13,10 @@ const {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('tts')
-        .setDescription('Dit un message dans un salon vocal.')
+        .setDescription('Lit un message à voix haute dans un salon vocal.')
         .addStringOption(option =>
             option.setName('message')
-                .setDescription('Le message à dire (max 200 caractères).')
+                .setDescription('Le message à lire (200 caractères maximum).')
                 .setRequired(true)
                 .setMaxLength(200)
         ),

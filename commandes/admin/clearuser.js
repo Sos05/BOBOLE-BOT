@@ -6,14 +6,14 @@ const { logSafeError } = require('../../lib/logger');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('clearuser')
-        .setDescription('Supprime les messages de l’utilisateur parmi les 100 derniers; ceux de plus de 14 jours restent.')
+        .setDescription('Supprime les messages de l’utilisateur parmi les 100 derniers ; ceux de plus de 14 jours restent.')
         .addUserOption(option =>
             option.setName('utilisateur')
-                .setDescription('L’utilisateur dont les messages seront supprimés')
+                .setDescription('L’utilisateur dont vous voulez supprimer les messages.')
                 .setRequired(true))
         .addIntegerOption(option =>
             option.setName('nombre')
-                .setDescription('Nombre de messages à supprimer (1 à 100)')
+                .setDescription('Nombre de messages à supprimer (de 1 à 100).')
                 .setRequired(true)),
 
     async execute(interaction) {

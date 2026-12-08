@@ -8,7 +8,7 @@ module.exports = {
         .setDescription('Génère une image à partir d\'une description.')
         .addStringOption(option =>
             option.setName('description')
-                .setDescription('Description de l\'image à générer.')
+                .setDescription('Description de l’image à générer.')
                 .setRequired(true)
                 .setMaxLength(500)),
 
@@ -38,10 +38,10 @@ module.exports = {
 
             const embed = new EmbedBuilder()
                 .setColor('#4285F4')
-                .setAuthor({ name: `Demande de ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() })
+                .setAuthor({ name: `À la demande de ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() })
                 .setTitle(`✨ Image générée : ${prompt.substring(0, 100)}`)
                 .setImage(`attachment://${attachmentName}`)
-                .setFooter({ text: 'Généré via Pollinations.ai' })
+                .setFooter({ text: 'Image générée avec Pollinations.ai' })
                 .setTimestamp();
 
             await interaction.editReply({ content: '', embeds: [embed], files: [attachment] });
@@ -52,9 +52,9 @@ module.exports = {
             const serviceUnavailable = [502, 503, 504].includes(status);
             let message = '❌ Une erreur est survenue lors de la génération de l’image.';
             if (rateLimited) {
-                message = '❌ Le service d’images est temporairement limité. Réessaie dans environ 45 secondes.';
+                message = '❌ Le service d’images est temporairement limité. Réessayez dans environ 45 secondes.';
             } else if (serviceUnavailable) {
-                message = '❌ Le service d’images ne répond pas pour le moment. Réessaie dans quelques instants.';
+                message = '❌ Le service d’images ne répond pas pour le moment. Réessayez dans quelques instants.';
             }
             await interaction.editReply({ content: message });
         }

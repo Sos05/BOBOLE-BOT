@@ -18,7 +18,7 @@ module.exports = {
                 .setMaxLength(4000))
         .addAttachmentOption(option =>
             option.setName('fichier')
-                .setDescription('Ajouter une image ou un document.')
+                .setDescription('Image ou document à joindre à votre question.')
                 .setRequired(false)),
 
     async execute(interaction) {

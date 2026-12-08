@@ -27,17 +27,17 @@ module.exports = {
         .setDescription('Applique un timeout temporaire à un membre.')
         .addUserOption(option =>
             option.setName('membre')
-                .setDescription('Le membre à mettre en timeout.')
+                .setDescription('Le membre auquel appliquer le timeout.')
                 .setRequired(true)
         )
         .addStringOption(option =>
             option.setName('temps')
-                .setDescription('Durée entière : 10s (secondes), 10m (minutes), 2h (heures) ou 3d (jours) ; max. 28 jours.')
+                .setDescription('Durée du timeout : 10s (secondes), 10m (minutes), 2h (heures) ou 3d (jours), max. 28 jours.')
                 .setRequired(true)
         )
         .addStringOption(option =>
             option.setName('raison')
-                .setDescription('La raison du mute')
+                .setDescription('La raison du timeout.')
                 .setRequired(false)
         ),
 
@@ -45,7 +45,7 @@ module.exports = {
         if (!await requireGuildInteraction(interaction)) return;
 
         if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.ModerateMembers)) {
-            await interaction.reply({ content: '❌ Vous n\'avez pas la permission de mute des membres.', flags: 64 });
+            await interaction.reply({ content: '❌ Vous n’avez pas la permission d’appliquer un timeout aux membres.', flags: 64 });
             return;
         }
 
@@ -54,13 +54,13 @@ module.exports = {
         const reason = interaction.options.getString('raison') || 'Aucune raison fournie';
 
         if (!durationInput) {
-            await interaction.reply({ content: '❌ Vous devez spécifier une durée pour le mute.', flags: 64 });
+            await interaction.reply({ content: '❌ Vous devez indiquer une durée pour le timeout.', flags: 64 });
             return;
         }
 
         const duration = parseDuration(durationInput);
         if (!duration || duration > 28 * 24 * 60 * 60 * 1000) {
-            await interaction.reply({ content: '❌ Durée invalide. Utilisez par exemple : 10m, 2h, 3d.', flags: 64 });
+            await interaction.reply({ content: '❌ Durée invalide. Utilisez par exemple : 10m, 2h ou 3d.', flags: 64 });
             return;
         }
 
@@ -78,7 +78,7 @@ module.exports = {
         }
 
         if (member.isCommunicationDisabled()) {
-            await interaction.reply({ content: '❌ Ce membre est déjà mute.', flags: 64 });
+            await interaction.reply({ content: '❌ Ce membre a déjà un timeout actif.', flags: 64 });
             return;
         }
 
@@ -87,20 +87,20 @@ module.exports = {
 
             const muteEmbed = new EmbedBuilder()
                 .setColor('#FFA500')
-                .setTitle('🔇 Mute d\'un membre')
-                .setDescription(`**${user.tag}** a été mute.`)
+                .setTitle('🔇 Timeout appliqué à un membre')
+                .setDescription(`Un timeout a été appliqué à **${user.tag}**.`)
                 .addFields(
                     { name: 'Raison', value: reason, inline: true },
-                    { name: 'Muté par', value: `${interaction.user.tag}`, inline: true },
+                    { name: 'Appliqué par', value: interaction.user.tag, inline: true },
                     { name: 'Durée', value: durationInput, inline: true }
                 )
                 .setTimestamp()
-                .setFooter({ text: 'Mute réalisé avec succès', iconURL: interaction.client.user.displayAvatarURL() });
+                .setFooter({ text: 'Timeout appliqué avec succès', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.reply({ embeds: [muteEmbed] });
         } catch (error) {
             logSafeError('Unable to timeout member:', error);
-            await interaction.reply({ content: '❌ Erreur lors du mute de l\'utilisateur.', flags: 64 });
+            await interaction.reply({ content: '❌ Erreur lors de l’application du timeout à l’utilisateur.', flags: 64 });
         }
     },
 };

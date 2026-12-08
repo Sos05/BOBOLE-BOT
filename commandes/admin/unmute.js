@@ -6,15 +6,15 @@ const { logSafeError } = require('../../lib/logger');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('unmute')
-        .setDescription('Unmute un utilisateur')
+        .setDescription('Retire le timeout d’un membre.')
         .addUserOption(option =>
             option.setName('membre')
-                .setDescription('Le membre à unmute')
+                .setDescription('Le membre dont vous voulez retirer le timeout.')
                 .setRequired(true)
         )
         .addStringOption(option =>
             option.setName('raison')
-                .setDescription('La raison de l\'unmute')
+                .setDescription('La raison du retrait du timeout.')
                 .setRequired(false)
         ),
 
@@ -22,7 +22,7 @@ module.exports = {
         if (!await requireGuildInteraction(interaction)) return;
 
         if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.ModerateMembers)) {
-            await interaction.reply({ content: '❌ Vous n\'avez pas la permission de unmute des membres.', flags: 64 });
+            await interaction.reply({ content: '❌ Vous n’avez pas la permission de retirer le timeout des membres.', flags: 64 });
             return;
         }
 
@@ -43,7 +43,7 @@ module.exports = {
         }
 
         if (!member.isCommunicationDisabled()) {
-            await interaction.reply({ content: '❌ Ce membre n\'est pas mute.', flags: 64 });
+            await interaction.reply({ content: '❌ Ce membre n’a pas de timeout actif.', flags: 64 });
             return;
         }
 
@@ -52,19 +52,19 @@ module.exports = {
 
             const unmuteEmbed = new EmbedBuilder()
                 .setColor('#32CD32')
-                .setTitle('🔊 Unmute d\'un membre')
-                .setDescription(`**${user.tag}** a été unmute.`)
+                .setTitle('🔊 Timeout retiré')
+                .setDescription(`Le timeout de **${user.tag}** a été retiré.`)
                 .addFields(
                     { name: 'Raison', value: reason, inline: true },
-                    { name: 'Unmute par', value: `${interaction.user.tag}`, inline: true }
+                    { name: 'Retiré par', value: interaction.user.tag, inline: true }
                 )
                 .setTimestamp()
-                .setFooter({ text: 'Unmute réalisé avec succès', iconURL: interaction.client.user.displayAvatarURL() });
+                .setFooter({ text: 'Timeout retiré avec succès', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.reply({ embeds: [unmuteEmbed] });
         } catch (error) {
             logSafeError('Unable to remove member timeout:', error);
-            await interaction.reply({ content: '❌ Erreur lors de l\'unmute de l\'utilisateur.', flags: 64 });
+            await interaction.reply({ content: '❌ Erreur lors du retrait du timeout de l’utilisateur.', flags: 64 });
         }
     },
 };

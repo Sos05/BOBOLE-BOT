@@ -9,10 +9,10 @@ const EMBED_COLOR = 0x8A2BE2;
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('news')
-        .setDescription('Affiche les gros titres récents en français, page par page (Max 20 pages).')
+        .setDescription('Affiche les dernières actualités en français, page par page (20 pages maximum).')
         .addIntegerOption(option =>
             option.setName('page')
-                .setDescription('Le numéro de la page d\'articles à afficher (1 à 20 max).')
+                .setDescription('Le numéro de la page à afficher (de 1 à 20).')
                 .setRequired(false) 
                 .setMinValue(1) 
                 .setMaxValue(MAX_PAGES_LIMIT)
@@ -27,7 +27,7 @@ module.exports = {
         
         if (pageNumber > MAX_PAGES_LIMIT) {
              return interaction.editReply({ 
-                content: `Désolé, la limite de recherche de NewsAPI est fixée à **${MAX_PAGES_LIMIT}** pages. Veuillez choisir un numéro de page inférieur.`
+                content: `La limite de recherche de NewsAPI est de **${MAX_PAGES_LIMIT}** pages. Choisissez un numéro de page inférieur.`
             });
         }
         
@@ -52,31 +52,31 @@ module.exports = {
 
             if (news.status !== 'ok' || !articles || articles.length === 0) {
                 const message = (pageNumber > totalPages && totalPages > 0) 
-                    ? `Désolé, la page **${pageNumber}** n'existe pas. Il n'y a que **${totalPages}** pages de résultats (max. ${MAX_PAGES_LIMIT}).`
-                    : "Désolé, l'API n'a trouvé aucun gros titre récent en français. Veuillez réessayer plus tard.";
+                    ? `La page **${pageNumber}** n’existe pas. Il n’y a que **${totalPages}** pages de résultats (maximum : ${MAX_PAGES_LIMIT}).`
+                    : 'Aucune actualité récente en français n’a été trouvée. Veuillez réessayer plus tard.';
                 return interaction.editReply({ content: message });
             }
 
             const newsEmbed = new EmbedBuilder()
                 .setColor(EMBED_COLOR)
-                .setTitle(`🇫🇷 🌍 Les Gros Titres Récents (Page ${pageNumber} / ${totalPages} - Max ${MAX_PAGES_LIMIT})`) 
+                .setTitle(`🇫🇷 🌍 Actualités récentes (page ${pageNumber} sur ${totalPages} — ${MAX_PAGES_LIMIT} pages max.)`)
                 .setURL('https://newsapi.org/') 
                 .setThumbnail(interaction.client.user.displayAvatarURL())
-                .setDescription(`Affichage de **${articles.length}** articles pour l'**Actualité en Français**.`)
+                .setDescription(`**${articles.length}** articles d’actualité en français.`)
                 .setTimestamp()
-                .setFooter({ text: `Requête par ${interaction.user.username} | Source: NewsAPI.org` });
+                .setFooter({ text: `Recherche lancée par ${interaction.user.username} | Source : NewsAPI.org` });
             
             articles.forEach((article, index) => {
                 const articleIndex = ((pageNumber - 1) * ARTICLES_PER_PAGE) + index + 1;
                 const source = (article.source?.name || 'Source inconnue').slice(0, 100);
                 const title = (article.title || 'Article sans titre').slice(0, 240);
-                const description = (article.description || "Cliquez sur le lien pour lire la suite !").slice(0, 400);
+                const description = (article.description || 'Cliquez sur le lien pour lire la suite !').slice(0, 400);
                 const articleUrl = typeof article.url === 'string' ? article.url.slice(0, 300) : 'https://newsapi.org/';
                 
                 newsEmbed.addFields(
                     {
                         name: `[#${articleIndex}] ${title}`,
-                        value: `*Source : **${source}***\n${description}\n[Lire l'article complet ici](${articleUrl})`,
+                        value: `*Source : **${source}***\n${description}\n[Lire l’article complet](${articleUrl})`,
                         inline: false
                     }
                 );

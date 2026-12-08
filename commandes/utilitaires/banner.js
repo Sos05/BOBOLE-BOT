@@ -5,10 +5,10 @@ const { logSafeError } = require('../../lib/logger');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('banner')
-        .setDescription('Affiche la bannière d\'un utilisateur')
+        .setDescription('Affiche la bannière d’un utilisateur.')
         .addUserOption(option =>
             option.setName('utilisateur')
-                .setDescription('L\'utilisateur dont vous voulez voir la bannière')
+                .setDescription('L’utilisateur dont vous voulez voir la bannière.')
                 .setRequired(false)
         ),
 
@@ -33,7 +33,7 @@ module.exports = {
                 .setImage(bannerURL)
                 .setColor('#1E90FF')
                 .setFooter({
-                    text: `Demandé par ${interaction.user.tag}`,
+                    text: `À la demande de ${interaction.user.tag}`,
                     iconURL: interaction.user.displayAvatarURL()
                 })
                 .setTimestamp();

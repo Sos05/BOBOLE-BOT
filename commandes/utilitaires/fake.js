@@ -7,10 +7,10 @@ const { logSafeError } = require('../../lib/logger');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('fake')
-        .setDescription('Prendre l\'apparence de quelqu\'un pour envoyer un message.')
+        .setDescription('Envoie un message ou une image sous l’apparence d’un membre.')
         .addUserOption(option =>
             option.setName('utilisateur')
-                .setDescription('L\'utilisateur dont il faut prendre l\'apparence.')
+                .setDescription('Le membre dont vous voulez utiliser l’apparence.')
                 .setRequired(true))
         .addStringOption(option =>
             option.setName('message')

@@ -9,7 +9,7 @@ module.exports = {
         .setDescription('Affiche la météo d\'une ville.')
         .addStringOption(option =>
             option.setName('ville')
-                .setDescription('Le nom de la ville')
+                .setDescription('Le nom de la ville.')
                 .setRequired(true)),
 
     async execute(interaction) {
@@ -69,7 +69,7 @@ module.exports = {
                 .setThumbnail(weatherIconUrl)
                 .addFields(
                     { name: '🌡️ Température', value: `${meteo.main.temp}°C`, inline: true },
-                    { name: '🥶 Ressenti', value: `${meteo.main.feels_like}°C`, inline: true },
+                    { name: '🥶 Température ressentie', value: `${meteo.main.feels_like}°C`, inline: true },
                     { name: '💧 Humidité', value: `${meteo.main.humidity}%`, inline: true },
                     { name: '🌬️ Vent', value: `${meteo.wind.speed} m/s`, inline: true },
                     { name: '🌍 Pression', value: `${meteo.main.pressure} hPa`, inline: true },
@@ -82,7 +82,7 @@ module.exports = {
             await interaction.reply({ embeds: [embed] });
         } catch (error) {
             if (error.response && error.response.status === 404) {
-                await interaction.reply({ content: '❌ Ville introuvable ou mal écrite.', ephemeral: true });
+                await interaction.reply({ content: '❌ Ville introuvable ou mal orthographiée.', ephemeral: true });
             } else {
                 logSafeError('Weather request failed:', error);
                 await interaction.reply({ content: '❌ Une erreur est survenue lors de la récupération des données météo.', ephemeral: true });

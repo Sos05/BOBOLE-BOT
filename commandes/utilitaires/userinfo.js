@@ -45,10 +45,10 @@ function createRoleFields(roles, roleCount) {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('userinfo')
-        .setDescription('Affiche des informations sur l\'utilisateur')
+        .setDescription('Affiche des informations sur un utilisateur.')
         .addUserOption(option =>
             option.setName('utilisateur')
-                .setDescription('L\'utilisateur dont vous voulez les informations')
+                .setDescription('L’utilisateur dont vous voulez consulter les informations.')
                 .setRequired(false)),
     async execute(interaction) {
         const user = interaction.options.getUser('utilisateur') || interaction.user;
@@ -66,7 +66,7 @@ module.exports = {
                 { name: '📅 Compte créé le', value: createdAt, inline: false },
             )
             .setTimestamp()
-            .setFooter({ text: 'Informations utilisateur', iconURL: interaction.client.user.displayAvatarURL() });
+            .setFooter({ text: 'Informations sur l’utilisateur', iconURL: interaction.client.user.displayAvatarURL() });
 
         if (member) {
             const joinedAt = `<t:${Math.floor(member.joinedTimestamp / 1000)}:F>`;
@@ -75,7 +75,7 @@ module.exports = {
             const boostValue = member.premiumSince
                 ? `✨ Boost depuis le <t:${Math.floor(member.premiumSinceTimestamp / 1000)}:F>`
                 : '❌';
-            const boostField = { name: '💎 Statut de Boost', value: boostValue, inline: false };
+            const boostField = { name: '💎 Statut de boost', value: boostValue, inline: false };
 
             embed.addFields({ name: '📥 Serveur rejoint le', value: joinedAt, inline: false });
 
