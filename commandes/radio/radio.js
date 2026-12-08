@@ -34,14 +34,14 @@ function loadBobolePlaylist(playlistPath = path.join(__dirname, 'playlist.json')
 }
 
 const radioStations = [
-    { label: 'Bobole Radio', description: 'Playlist rempli de boboleries.', value: 'bobole_custom', emoji: '🤖' },
-    { label: 'Lofi', description: 'Radio Lofi pour se détendre et étudier.', value: 'http://usa9.fastcast4u.com/proxy/jamz', emoji: '🎧' },
+    { label: 'Bobole Radio', description: 'Playlist remplie de boboleries.', value: 'bobole_custom', emoji: '🤖' },
+    { label: 'Lofi', description: 'Radio lo-fi pour se détendre et étudier.', value: 'http://usa9.fastcast4u.com/proxy/jamz', emoji: '🎧' },
     { label: 'Europe 2', description: 'Le meilleur de la pop, rock et électro.', value: 'http://europe2.lmn.fm/europe2.mp3', emoji: '🎸' },
-    { label: 'Chérie FM', description: 'Les plus belles musiques pop et love.', value: 'https://streaming.nrjaudio.fm/ouuku85n3nje?origine=fluxurlradio', emoji: '💕' },
+    { label: 'Chérie FM', description: 'Les plus belles chansons pop et romantiques.', value: 'https://streaming.nrjaudio.fm/ouuku85n3nje?origine=fluxurlradio', emoji: '💕' },
     { label: 'France Inter', description: 'Radio généraliste, culture et débats.', value: 'http://direct.franceinter.fr/live/franceinter-lofi.mp3', emoji: '📻' },
     { label: 'Franceinfo', description: 'L\'actualité en direct, 24h/24.', value: 'http://direct.franceinfo.fr/live/franceinfo-lofi.mp3', emoji: '📰' },
     { label: 'Fun Radio', description: 'Le son dancefloor.', value: 'http://streaming.radio.funradio.fr/fun-1-44-128', emoji: '🎉' },
-    { label: 'Mouv\'', description: 'Radio rap, hip-hop et nouvelles cultures.', value: 'http://icecast.radiofrance.fr/mouv-hifi.aac', emoji: '🎤' },
+    { label: 'Mouv\'', description: 'Rap, hip-hop et nouvelles cultures.', value: 'http://icecast.radiofrance.fr/mouv-hifi.aac', emoji: '🎤' },
     { label: 'NRJ', description: 'Hit Music Only !', value: 'https://streaming.nrjaudio.fm/oumvmk8fnozc?origine=fluxurlradio', emoji: '🔥' },
     { label: 'RTL', description: 'Première radio généraliste de France.', value: 'http://streaming.radio.rtl.fr/rtl-1-44-128', emoji: '📻' },
     { label: 'Skyrock', description: 'Premier sur le rap.', value: 'http://icecast.skyrock.net/s/natio_mp3_128k', emoji: '🚀' }
@@ -87,7 +87,7 @@ module.exports = {
 
         if (interaction.isStringSelectMenu()) {
             if (!voiceChannel) {
-                return interaction.reply({ content: '❌ Vous devez être dans un salon vocal !', flags: [MessageFlags.Ephemeral] });
+                return interaction.reply({ content: '❌ Vous devez être dans un salon vocal.', flags: [MessageFlags.Ephemeral] });
             }
 
             const selectedRadioValue = interaction.values[0];

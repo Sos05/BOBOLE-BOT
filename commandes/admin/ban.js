@@ -6,14 +6,14 @@ const { logSafeError } = require('../../lib/logger');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('ban')
-        .setDescription('Bannir un utilisateur du serveur')
+        .setDescription('Bannit un utilisateur du serveur.')
         .addUserOption(option =>
             option.setName('utilisateur')
-                .setDescription('L\'utilisateur à bannir')
+                .setDescription('L’utilisateur à bannir.')
                 .setRequired(true))
         .addStringOption(option =>
             option.setName('raison')
-                .setDescription('La raison du bannissement')
+                .setDescription('La raison du bannissement.')
                 .setRequired(false)),
 
     async execute(interaction) {
@@ -31,7 +31,7 @@ module.exports = {
             member = await interaction.guild.members.fetch(user.id, { force: true });
         } catch (error) {
             if (Number(error.code) === 10007) {
-                await interaction.reply({ content: '❌ Utilisateur non trouvé dans le serveur.', flags: [MessageFlags.Ephemeral] });
+                await interaction.reply({ content: '❌ Utilisateur introuvable sur le serveur.', flags: [MessageFlags.Ephemeral] });
             } else {
                 logSafeError('Unable to fetch member for ban:', error);
                 await interaction.reply({ content: '❌ Impossible de vérifier ce membre.', flags: [MessageFlags.Ephemeral] });
@@ -44,7 +44,7 @@ module.exports = {
 
                 const embed = new EmbedBuilder()
                     .setTitle('🚫 Bannissement réussi')
-                    .setDescription(`L'utilisateur **${user.tag}** a été banni avec succès. 🛑`)
+                    .setDescription(`L’utilisateur **${user.tag}** a été banni avec succès. 🛑`)
                     .addFields(
                         { name: '⏳ Date du bannissement', value: new Date().toLocaleString(), inline: true },
                         { name: '⚠️ Raison', value: raison, inline: true }

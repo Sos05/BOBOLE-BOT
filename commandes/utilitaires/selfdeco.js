@@ -28,7 +28,7 @@ module.exports = {
         .setDescription('Vous déconnecte du salon vocal après une durée définie.')
         .addStringOption(option =>
             option.setName('duree')
-                .setDescription('Durée avant déconnexion (ex. 10s, 5m, 2h ou 1d; maximum ~24 jours et 20 heures).')
+                .setDescription('Durée avant déconnexion (ex. : 10s, 5m, 2h ou 1d ; maximum ~24 jours et 20 heures).')
                 .setRequired(true)),
 
     async execute(interaction) {
@@ -44,12 +44,12 @@ module.exports = {
 
                     const embed = new EmbedBuilder()
                         .setColor('#e74c3c')
-                        .setTitle('⏱️ Déconnexion Annulée')
+                        .setTitle('⏱️ Déconnexion annulée')
                         .setDescription('La déconnexion programmée a bien été annulée.');
 
                     await interaction.update({ embeds: [embed], components: [] });
                 } else {
-                    await interaction.update({ content: 'Le timer a déjà expiré ou a été annulé.', components: [] });
+                    await interaction.update({ content: 'Le délai a déjà expiré ou a été annulé.', components: [] });
                 }
             }
             return;
@@ -67,7 +67,7 @@ module.exports = {
 
         const durationMs = parseDuration(durationString);
         if (!durationMs) {
-            return interaction.reply({ content: '❌ Format de durée invalide (ex: `30m`).', flags: MessageFlags.Ephemeral });
+            return interaction.reply({ content: '❌ Format de durée invalide (p. ex. : `30m`).', flags: MessageFlags.Ephemeral });
         }
         if (durationMs > 2147483647) {
             return interaction.reply({ content: '❌ La durée est trop longue !', flags: MessageFlags.Ephemeral });
@@ -102,7 +102,7 @@ module.exports = {
         const disconnectTime = Math.floor((Date.now() + durationMs) / 1000);
         const embed = new EmbedBuilder()
             .setColor('#2ecc71')
-            .setTitle('⏱️ Déconnexion Programmée')
+            .setTitle('⏱️ Déconnexion programmée')
             .setDescription(`Je vous déconnecterai du salon **${voiceChannel.name}** dans **${durationString}** (<t:${disconnectTime}:R>).`);
 
         const row = new ActionRowBuilder().addComponents(

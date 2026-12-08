@@ -22,7 +22,7 @@ module.exports = {
         
         const pingEmbed = new EmbedBuilder()
             .setColor(color)
-            .setTitle('🏓 Pong!')
+            .setTitle('🏓 Pong !')
             .setDescription(`La latence du bot est de **${botLatency} ms**.`)
             .setFooter({ text: `État de la connexion : ${health}` });
 

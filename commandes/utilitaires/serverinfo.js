@@ -44,7 +44,7 @@ if (!await requireGuildInteraction(interaction)) return;
                 { name: `😄 Emojis (${staticEmojis.size})`, value: emojisList, inline: false },
                 { name: `🤩 Emojis animés (${animatedEmojis.size})`, value: animatedEmojisList, inline: false }
             )
-            .setFooter({ text: `Demandé par ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() })
+            .setFooter({ text: `À la demande de ${interaction.user.tag}`, iconURL: interaction.user.displayAvatarURL() })
             .setTimestamp();
 
         if (guild.bannerURL()) {

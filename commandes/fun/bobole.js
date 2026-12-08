@@ -32,7 +32,7 @@ function getImageFiles(imagesDir = path.join(__dirname, 'images')) {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('bobole')
-        .setDescription('Envoie une bobolerie'),
+        .setDescription('Envoie une bobolerie.'),
     getImageFiles,
 
     async execute(interaction) {
@@ -58,7 +58,7 @@ module.exports = {
             .setTitle('✨ Bobolerie ✨')
             .setDescription(`> 🎶🎤 *${line1}* 🎶🎤\n> 🎶🎤 *${line2}* 🎶🎤`)
             .setImage(`attachment://${selectedFile}`)
-            .setFooter({ text: 'Statue posée sous mille cieux..' })
+            .setFooter({ text: 'Statue posée sous mille cieux…' })
             .setTimestamp();
 
         await interaction.reply({

@@ -1,33 +1,33 @@
-# 🤖 BOBOLE-BOT  
-Discord Bot Documentation
+# 🤖 BOBOLE-BOT
+Documentation du bot Discord
 
 ---
 
-## 📜 Legal
+## 📜 Informations légales
 
-- [Privacy Policy](https://Sos05.github.io/BOBOLE-BOT/privacy)  
-- [Terms of Service](https://Sos05.github.io/BOBOLE-BOT/terms)
+- [Politique de confidentialité](https://Sos05.github.io/BOBOLE-BOT/privacy)
+- [Conditions d’utilisation](https://Sos05.github.io/BOBOLE-BOT/terms)
 
 ---
 
-## 📌 How to Setup the Bot
+## 📌 Installer le bot
 
-1. **Create a Discord Application**  
-   - Go to the [Discord Developer Portal](https://discord.com/developers/applications).  
-   - Create a new application.  
-   - Save your **Bot Token** and **Application ID**.  
+1. **Créer une application Discord**
+   - Ouvrez le [portail développeur Discord](https://discord.com/developers/applications).
+   - Créez une application.
+   - Notez le **jeton du bot** et l’**ID de l’application**.
 
-2. **Install Node.js**  
-   - Download and install [Node.js](https://nodejs.org/).  
-   - Clone/download the bot repository to your local machine.  
-   - Open a terminal inside the bot’s directory and run:  
+2. **Installer Node.js**
+   - Téléchargez et installez [Node.js](https://nodejs.org/).
+   - Clonez ou téléchargez le dépôt du bot sur votre ordinateur.
+   - Ouvrez un terminal dans le dossier du bot et exécutez :
      ```bash
      npm install
      ```
 
-3. **Configure API Keys**  
-   - Open your configuration file (`.env`).  
-   - Replace the lines below with your bot token, application ID, and API keys:  
+3. **Configurer les clés d’API**
+   - Ouvrez le fichier de configuration (`.env`).
+   - Renseignez le jeton du bot, l’ID de l’application et les clés d’API :
      ```env
      TOKEN=YOUR_DISCORD_BOT_TOKEN
      CLIENT_ID=YOUR_APPLICATION_ID
@@ -36,53 +36,54 @@ Discord Bot Documentation
      NEWS_API_KEY=NEWS_API_KEY
      ```
 
-4. **Run the Bot**  
-   Deploy slash commands separately when they need to be updated:
+4. **Lancer le bot**
+   Déployez les commandes slash séparément lorsque vous devez les mettre à jour :
    ```bash
    npm run deploy
    ```
-   Starting the bot does not deploy commands:
+   Le démarrage du bot ne déploie pas les commandes :
    ```bash
    npm start
    ```
    
-## 🛠️ Available Commands
+## 🛠️ Commandes disponibles
 
-### 🔑 Admin
-- [X] ban.js → Ban a member  
-- [X] clear.js → Clear messages in a channel  
-- [X] clearuser.js → Clear messages from a specific user  
-- [X] kick.js → Kick a member  
-- [X] mpall.js → Send a DM to all members  
-- [X] mute.js → Mute a member  
-- [X] unban.js → Unban a user  
-- [X] unmute.js → Unmute a member  
+### 🔑 Administration
+- [X] ban.js → Bannit un membre
+- [X] clear.js → Supprime des messages du salon actuel
+- [X] clearuser.js → Supprime des messages d’un membre
+- [X] kick.js → Expulse un membre du serveur
+- [X] mpall.js → Envoie un message privé à tous les membres
+- [X] mute.js → Applique un timeout temporaire
+- [X] unban.js → Débannit un utilisateur
+- [X] unmute.js → Retire le timeout d’un membre
 
-### 🤖 AI
-- [X] ask.js → Ask the AI a question  
+### 🤖 Intelligence artificielle
+- [X] ask.js → Pose une question à Gemini
+- [X] image.js → Génère une image à partir d’une description
 
 ### 🎶 Radio
-- [X] radio.js → Play radio
+- [X] radio.js → Lance le lecteur de radio
 
-### 🎪 Fun
-- [X] bobole.js → Show random pictures in a folder
+### 🎪 Divertissement
+- [X] bobole.js → Envoie une image accompagnée d’une bobolerie
 
-### 🧰 Utilities
-- [X] banner.js → Show a user’s banner  
-- [X] fake.js → Fake user troll  
-- [X] meteo.js → Get weather info  
-- [X] news.js → Show latest news  
-- [X] ping.js → Check bot latency  
-- [X] pp.js → Show a user’s profile picture  
-- [X] selfdeco.js → Self disconnect from voice channel  
-- [X] serverinfo.js → Show server information  
-- [X] tts.js → Convert text to speech in a voice channel 
-- [X] userinfo.js → Show user information  
+### 🧰 Utilitaires
+- [X] banner.js → Affiche la bannière d’un utilisateur
+- [X] fake.js → Envoie un message ou une image sous l’apparence d’un membre
+- [X] meteo.js → Affiche la météo d’une ville
+- [X] news.js → Affiche les actualités en français
+- [X] ping.js → Affiche la latence du bot
+- [X] pp.js → Affiche la photo de profil d’un utilisateur
+- [X] selfdeco.js → Programme votre déconnexion du salon vocal
+- [X] serverinfo.js → Affiche les informations du serveur
+- [X] tts.js → Lit un texte dans un salon vocal
+- [X] userinfo.js → Affiche les informations d’un utilisateur
 
 ---
 
-## 📡 Bot Online Status
-![Bot Status](https://discord.c99.nl/widget/theme-1/1246432025817256107.png)
+## 📡 État du bot
+![État du bot](https://discord.c99.nl/widget/theme-1/1246432025817256107.png)
 
 ---
 

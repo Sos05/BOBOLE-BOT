@@ -6,10 +6,10 @@ const { logSafeError } = require('../../lib/logger');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('clear')
-        .setDescription('Supprime un nombre de messages dans le salon actuel')
+        .setDescription('Supprime un nombre de messages dans le salon actuel.')
         .addIntegerOption(option =>
             option.setName('nombre')
-                .setDescription('Nombre de messages à supprimer (1 à 100)')
+                .setDescription('Nombre de messages à supprimer (de 1 à 100).')
                 .setRequired(true)
                 .setMinValue(1)
                 .setMaxValue(100)),

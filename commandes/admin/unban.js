@@ -6,10 +6,10 @@ const { logSafeError } = require('../../lib/logger');
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('unban')
-        .setDescription('Débannit un utilisateur du serveur')
+        .setDescription('Débannit un utilisateur du serveur.')
         .addStringOption(option =>
             option.setName('utilisateur')
-                .setDescription('L’ID Discord de l’utilisateur à débannir')
+                .setDescription('L’ID Discord de l’utilisateur à débannir.')
                 .setRequired(true)
         ),
 
@@ -29,13 +29,13 @@ module.exports = {
         try {
             await interaction.guild.members.unban(userId);
             await interaction.reply({
-                content: `✅ L'utilisateur avec l'ID **${userId}** a été débanni.`,
+                content: `✅ L’utilisateur portant l’ID **${userId}** a été débanni.`,
                 flags: 64
             });
         } catch (error) {
             logSafeError('Unable to unban user:', error);
             await interaction.reply({
-                content: '❌ Utilisateur non trouvé ou pas banni.',
+                content: '❌ Utilisateur introuvable ou non banni.',
                 flags: MessageFlags.Ephemeral
             });
         }

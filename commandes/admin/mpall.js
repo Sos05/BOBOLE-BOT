@@ -47,7 +47,7 @@ async function handleConfirmation(interaction) {
 
     if (action === 'cancel') {
         await interaction.update({
-            content: '❌ Envoi annulé. Aucun DM n’a été envoyé.',
+            content: '❌ Envoi annulé. Aucun message privé n’a été envoyé.',
             embeds: [],
             components: []
         });
@@ -71,10 +71,10 @@ async function handleConfirmation(interaction) {
 module.exports = {
     data: new SlashCommandBuilder()
         .setName('mpall')
-        .setDescription('Envoyer un message privé à tous les membres du serveur')
+        .setDescription('Envoie un message privé à tous les membres du serveur.')
         .addStringOption(option =>
             option.setName('message')
-                .setDescription('Le message à envoyer')
+                .setDescription('Le message à envoyer.')
                 .setRequired(true)
                 .setMaxLength(2000)),
     async execute(interaction) {
@@ -85,13 +85,13 @@ module.exports = {
 
         if (!await requireGuildInteraction(interaction)) return;
         if (!interaction.memberPermissions?.has(PermissionsBitField.Flags.Administrator)) {
-            await interaction.reply({ content: 'Vous devez être administrateur pour utiliser cette commande.', flags: MessageFlags.Ephemeral });
+            await interaction.reply({ content: '❌ Vous devez être administrateur pour utiliser cette commande.', flags: MessageFlags.Ephemeral });
             return;
         }
 
         const messageContent = interaction.options.getString('message');
         if (messageContent.length > 2000) {
-            await interaction.reply({ content: 'Le message ne peut pas dépasser 2 000 caractères.', flags: MessageFlags.Ephemeral });
+            await interaction.reply({ content: '❌ Le message ne peut pas dépasser 2 000 caractères.', flags: MessageFlags.Ephemeral });
             return;
         }
 
@@ -103,7 +103,7 @@ module.exports = {
         } catch (error) {
             logSafeError('Bulk DM failed:', error);
             await interaction.editReply({
-                content: '❌ Impossible de charger tous les membres. Active l’intent privilégié « Server Members » dans le portail Discord.'
+                content: '❌ Impossible de charger tous les membres. Activez l’intent privilégié « Server Members » dans le portail Discord.'
             });
             return;
         }
@@ -111,7 +111,7 @@ module.exports = {
         const members = [...allMembers.values()].filter(member => !member.user.bot);
         const confirmationId = randomUUID();
         const preview = new EmbedBuilder()
-            .setTitle(`Aperçu de MPall — ${members.length} destinataire(s)`)
+            .setTitle(`Aperçu de l’envoi — ${members.length} ${members.length === 1 ? 'destinataire' : 'destinataires'}`)
             .setDescription(messageContent);
         const components = new ActionRowBuilder().addComponents(
             new ButtonBuilder()
@@ -134,7 +134,7 @@ module.exports = {
             pendingConfirmations.delete(confirmationId);
             try {
                 await interaction.editReply({
-                    content: '⏰ Aperçu expiré. Aucun DM n’a été envoyé.',
+                    content: '⏰ Aperçu expiré. Aucun message privé n’a été envoyé.',
                     embeds: [],
                     components: []
                 });
